@@ -2254,13 +2254,13 @@ export class CashRegisterView {
             <input type="text" id="verify-notes" class="form-input" placeholder="Ej: Depósito bancario verificado en extracto oficial Banco Unión" style="border: 1px solid var(--soft-border-card-inner, #E2DCF0); border-radius: 8px; padding: 0.5rem 0.75rem; font-size: 0.85rem; width: 100%;" />
           </div>
 
-          <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--soft-divider, #EAE5F5); padding-top: 1.25rem;">
+          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem; border-top: 1px solid var(--soft-divider, #EAE5F5); padding-top: 1.25rem;">
             <button type="button" id="btn-reject-payment" class="soft-btn soft-btn-lvl-2" style="color: #DC2626; border-color: #FECACA;">
               ${Icons.close(16, '#DC2626')}
               <span>Rechazar Comprobante</span>
             </button>
 
-            <div style="display: flex; gap: 0.75rem;">
+            <div style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
               <button type="button" class="btn-close-modal soft-btn soft-btn-lvl-2">Cancelar</button>
               <button type="button" id="btn-approve-payment" class="soft-btn soft-btn-lvl-1" style="background: var(--soft-mint-deep); box-shadow: 0 4px 14px rgba(0, 135, 121, 0.3);">
                 ${Icons.check(16, '#FFFFFF')}
@@ -2279,6 +2279,16 @@ export class CashRegisterView {
     document.getElementById('btn-approve-payment')?.addEventListener('click', async (e) => {
       const btn = e.currentTarget;
       const notas = document.getElementById('verify-notes').value.trim();
+
+      const confirmed = await ConfirmModal.show({
+        type: 'verify',
+        title: '¿Confirmar validación del comprobante?',
+        message: `Estás por aprobar el pago de ${payment.paciente_nombre || 'este paciente'} por ${this.formatMoney(payment.monto)}. Al confirmar, el comprobante quedará validado oficialmente en caja y se habilitará el recibo correspondiente.`,
+        confirmText: 'Sí, Validar Comprobante',
+        cancelText: 'Volver a Revisar'
+      });
+      if (!confirmed) return;
+
       btn.disabled = true;
       try {
         await apiClient.post(`/payments/${payment.id}/verify`, {

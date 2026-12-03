@@ -28,16 +28,27 @@ export class ConfirmModal {
       backdrop.className = 'modal-backdrop';
       backdrop.style.cssText = `
         position: fixed; inset: 0; background: rgba(36, 40, 91, 0.45);
-        backdrop-filter: blur(8px); z-index: 9999; display: flex;
+        backdrop-filter: blur(8px); z-index: 10050; display: flex;
         align-items: center; justify-content: center; padding: 1.5rem;
       `;
 
       const isDanger = type === 'danger';
-      const iconBoxCls = isDanger ? 'soft-icon-box soft-icon-box-lg soft-icon-box-rose' : 'soft-icon-box soft-icon-box-lg soft-icon-box-lavender';
-      const iconSvg = isDanger ? Icons.trash(24, '#DC2626') : Icons.alert(24, 'var(--soft-purple-primary)');
-      const confirmBtnStyle = isDanger 
-        ? 'background: linear-gradient(135deg, #DC2626 0%, #EF4444 100%) !important; color: #FFFFFF !important; border: 1px solid #DC2626; box-shadow: 0 4px 14px -2px rgba(220, 38, 38, 0.35);' 
-        : '';
+      const isVerify = type === 'verify';
+      const iconBoxCls = isDanger
+        ? 'soft-icon-box soft-icon-box-lg soft-icon-box-rose'
+        : (isVerify
+            ? 'soft-icon-box soft-icon-box-lg soft-icon-box-mint'
+            : 'soft-icon-box soft-icon-box-lg soft-icon-box-lavender');
+      const iconSvg = isDanger
+        ? Icons.trash(24, '#DC2626')
+        : (isVerify
+            ? Icons.checkCircle(24, 'var(--soft-mint-deep)')
+            : Icons.alert(24, 'var(--soft-purple-primary)'));
+      const confirmBtnStyle = isDanger
+        ? 'background: linear-gradient(135deg, #DC2626 0%, #EF4444 100%) !important; color: #FFFFFF !important; border: 1px solid #DC2626; box-shadow: 0 4px 14px -2px rgba(220, 38, 38, 0.35);'
+        : (isVerify
+            ? 'background: var(--soft-mint-deep) !important; color: #FFFFFF !important; border: 1px solid var(--soft-mint-deep); box-shadow: 0 4px 14px -2px rgba(0, 135, 121, 0.35);'
+            : '');
 
       backdrop.innerHTML = `
         <div class="soft-modal-card" style="max-width: 440px; width: 100%; padding: 2rem 1.85rem; text-align: center; position: relative;">
