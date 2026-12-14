@@ -3,6 +3,7 @@ import { PatientController } from '../controllers/patientController.js';
 import { authMiddleware } from '../middlewares/authMiddleware.js';
 import { requireRole } from '../middlewares/rbacMiddleware.js';
 import { validateBody, Validators } from '../middlewares/validationMiddleware.js';
+import { computeBoliviaAgeParts } from '../utils/dateTime.js';
 
 const router = Router();
 
@@ -24,10 +25,10 @@ const validatePatientCreate = (data) => {
   if (!data.fecha_nacimiento) {
     errors.push({ field: 'fecha_nacimiento', message: 'La fecha de nacimiento es obligatoria.' });
   } else {
-    const d = new Date(data.fecha_nacimiento);
-    if (isNaN(d.getTime())) {
+    const age = computeBoliviaAgeParts(data.fecha_nacimiento);
+    if (!age) {
       errors.push({ field: 'fecha_nacimiento', message: 'Formato de fecha de nacimiento inválido.' });
-    } else if (d > new Date()) {
+    } else if (age.isFuture) {
       errors.push({ field: 'fecha_nacimiento', message: 'La fecha de nacimiento no puede ser una fecha futura.' });
     }
   }
@@ -99,8 +100,8 @@ const validatePatientUpdate = (data = {}) => {
     errors.push({ field: 'apellidos', message: 'Los apellidos no pueden quedar vacíos.' });
   }
   if (data.fecha_nacimiento !== undefined && data.fecha_nacimiento !== null && data.fecha_nacimiento !== '') {
-    const d = new Date(data.fecha_nacimiento);
-    if (isNaN(d.getTime()) || d > new Date()) {
+    const age = computeBoliviaAgeParts(data.fecha_nacimiento);
+    if (!age || age.isFuture) {
       errors.push({ field: 'fecha_nacimiento', message: 'La fecha de nacimiento es inválida o futura.' });
     }
   }

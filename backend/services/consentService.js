@@ -1,6 +1,7 @@
 import { RepositoryFactory } from '../core/RepositoryFactory.js';
 import { AppError } from '../core/AppError.js';
 import { assertPatientAccess } from '../core/accessControl.js';
+import { computeBoliviaAgeParts } from '../utils/dateTime.js';
 
 export class ConsentService {
   constructor() {
@@ -56,9 +57,8 @@ export class ConsentService {
     // Determinar si es paciente adulto o auto-consentimiento
     let isAdult = false;
     if (patient.fecha_nacimiento) {
-      const birth = new Date(patient.fecha_nacimiento);
-      const diffYears = (new Date().getTime() - birth.getTime()) / (1000 * 60 * 60 * 24 * 365.25);
-      if (diffYears >= 18) isAdult = true;
+      const age = computeBoliviaAgeParts(patient.fecha_nacimiento);
+      if (age && age.years >= 18) isAdult = true;
     }
     if (parentesco === 'TITULAR_PACIENTE' || parentesco === 'PROPIO_PACIENTE') {
       isAdult = true;

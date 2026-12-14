@@ -6,6 +6,7 @@ import { RepositoryFactory } from '../core/RepositoryFactory.js';
 import { AppError } from '../core/AppError.js';
 import { notificationService } from './notificationService.js';
 import { webPushService } from './webPushService.js';
+import { formatBoliviaDateTimeLocale } from '../utils/dateTime.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -933,7 +934,7 @@ class WhatsAppManager {
     const session = await this.getSession(id);
 
     const targetPhone = customPhone || session.telefono_vinculado || session.terapeuta_telefono_oficial || '59170000001';
-    const message = `*Centro Psicopedagógico "PSI Aprende"*\n\nHola estimado(a) profesional,\n\nEste es un mensaje de prueba para confirmar que tu WhatsApp oficial está vinculado y activo en el sistema.\n\nEspecialista: *${session.nombres} ${session.apellidos}*\nMatrícula: *${session.registro_profesional}*\nFecha: _${new Date().toLocaleString('es-BO')}_\n\n_Mensaje automático de verificación._`;
+    const message = `*Centro Psicopedagógico "PSI Aprende"*\n\nHola estimado(a) profesional,\n\nEste es un mensaje de prueba para confirmar que tu WhatsApp oficial está vinculado y activo en el sistema.\n\nEspecialista: *${session.nombres} ${session.apellidos}*\nMatrícula: *${session.registro_profesional}*\nFecha: _${formatBoliviaDateTimeLocale()}_\n\n_Mensaje automático de verificación._`;
 
     return this.sendMessage(id, targetPhone, message);
   }

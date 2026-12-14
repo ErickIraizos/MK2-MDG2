@@ -56,7 +56,19 @@ export class PostgresNotificationRepository {
     const adminFilter = await this._buildAdminFilter(userId, options.user);
 
     let query = `
-      SELECT n.*, c.fecha_hora_inicio, c.ambiente_id, a.nombre AS ambiente_nombre
+      SELECT
+        n.id,
+        n.usuario_id,
+        n.tipo,
+        n.titulo,
+        n.mensaje,
+        n.leida,
+        n.link_url,
+        n.cita_id,
+        TO_CHAR(n.created_at AT TIME ZONE 'America/La_Paz', 'YYYY-MM-DD"T"HH24:MI:SS"-04:00"') AS created_at,
+        c.fecha_hora_inicio,
+        c.ambiente_id,
+        a.nombre AS ambiente_nombre
       FROM notificaciones_sistema n
       LEFT JOIN citas c ON n.cita_id = c.id
       LEFT JOIN ambientes a ON c.ambiente_id = a.id

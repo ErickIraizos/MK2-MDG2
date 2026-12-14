@@ -3,6 +3,7 @@ import { RepositoryFactory } from '../core/RepositoryFactory.js';
 import { webPushService } from '../services/webPushService.js';
 import { notificationService } from '../services/notificationService.js';
 import { assertTherapistOwnership, getTherapistForUser } from '../core/accessControl.js';
+import { getBoliviaNowIsoOffset } from '../utils/dateTime.js';
 
 export class WhatsAppController {
   // 1. Listar todas las sesiones
@@ -183,7 +184,7 @@ export class WhatsAppController {
           anticipacionMinutos: 0,
           mensajePersonalizado: message
         });
-        await repo.updateReminderStatus(rem.id, 'ENVIADO', { enviadoAt: new Date().toISOString() });
+        await repo.updateReminderStatus(rem.id, 'ENVIADO', { enviadoAt: getBoliviaNowIsoOffset() });
       } catch (e) {}
 
       // 2. Despachar alerta Web Push PWA al Tutor (si tiene usuario)

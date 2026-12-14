@@ -3,6 +3,7 @@ import { RepositoryFactory } from '../core/RepositoryFactory.js';
 import { notificationService } from './notificationService.js';
 import { webPushService } from './webPushService.js';
 import { appointmentSchedulerService } from './appointmentSchedulerService.js';
+import { getBoliviaNowSqlString, getBoliviaTodayDateString, parseBoliviaDateTime } from '../utils/dateTime.js';
 
 export class AppointmentService {
   constructor(
@@ -25,25 +26,14 @@ export class AppointmentService {
    * Calcula fecha y hora de fin sumando la duración en minutos
    */
   calculateEndTime(fechaHoraInicio, duracionMinutos) {
-    const normalized = typeof fechaHoraInicio === 'string'
-      ? fechaHoraInicio.trim().replace(' ', 'T')
-      : fechaHoraInicio;
-    const start = new Date(normalized);
+    const start = parseBoliviaDateTime(fechaHoraInicio);
     if (isNaN(start.getTime())) {
       throw AppError.badRequest('La fecha y hora de inicio no tiene un formato válido.');
     }
     const duration = parseInt(duracionMinutos, 10) || 45;
     const end = new Date(start.getTime() + duration * 60 * 1000);
 
-    const pad = (n) => String(n).padStart(2, '0');
-    const yyyy = end.getFullYear();
-    const mm = pad(end.getMonth() + 1);
-    const dd = pad(end.getDate());
-    const hh = pad(end.getHours());
-    const min = pad(end.getMinutes());
-    const ss = pad(end.getSeconds());
-
-    return `${yyyy}-${mm}-${dd} ${hh}:${min}:${ss}`;
+    return getBoliviaNowSqlString(end);
   }
 
   /**
@@ -51,10 +41,7 @@ export class AppointmentService {
    * (con margen configurable para registro en recepción del turno actual).
    */
   _assertFutureOrCurrentAppointment(fechaHoraInicio, toleranceMinutes = 15) {
-    const normalized = typeof fechaHoraInicio === 'string'
-      ? fechaHoraInicio.trim().replace(' ', 'T')
-      : fechaHoraInicio;
-    const start = new Date(normalized);
+    const start = parseBoliviaDateTime(fechaHoraInicio);
     if (isNaN(start.getTime())) {
       throw AppError.badRequest('La fecha y hora de inicio no tiene un formato válido.');
     }
@@ -127,11 +114,11 @@ export class AppointmentService {
     }
 
     if (!start) {
-      const now = new Date();
-      const y = now.getFullYear();
-      const m = String(now.getMonth() + 1).padStart(2, '0');
+      const [yStr, mStr] = getBoliviaTodayDateString().split('-');
+      const y = Number(yStr);
+      const m = mStr;
       start = `${y}-${m}-01`;
-      const lastDay = new Date(y, Number(m), 0).getDate();
+      const lastDay = new Date(Date.UTC(y, Number(m), 0)).getUTCDate();
       end = `${y}-${m}-${String(lastDay).padStart(2, '0')}`;
     }
 

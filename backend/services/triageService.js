@@ -34,40 +34,66 @@ export class TriageService {
   ];
 
   /**
-   * Líneas oficiales de contención psicológica y emergencia en Cochabamba y Bolivia.
+   * Líneas oficiales de contención psicológica y emergencia en Cochabamba.
    */
   static CRISIS_HELP_LINES = [
     {
       nombre: 'Teléfono de la Esperanza Cochabamba (Atención en Crisis y Prevención del Suicidio)',
-      numero: '(+591) 4 4252323',
-      horario: '24 horas / Atención continua confidencial',
+      numero: '(+591) 4 4254242',
+      horario: 'Orientación emocional en crisis · Cochabamba',
       tipo: 'LINEA_CRISIS'
     },
     {
-      nombre: 'Defensoría de la Niñez y Adolescencia (Cochabamba - Protección al Menor)',
-      numero: '156 / (+591) 4 4255319',
-      horario: 'Línea gratuita 24/7',
+      nombre: 'Defensoría de la Niñez y Adolescencia — GAM Cochabamba (Protección al Menor)',
+      numero: '800-14-02-06',
+      horario: 'Línea gratuita municipal · Cochabamba',
       tipo: 'PROTECCION_INFANTIL'
     },
     {
-      nombre: 'Cruz Roja Boliviana - Filial Cochabamba (Emergencias Médicas y Rescate)',
-      numero: '(+591) 4 4220042',
-      horario: 'Emergencias 24 horas',
+      nombre: 'Cruz Roja Boliviana — Filial Cochabamba (Contacto Institucional)',
+      numero: '(+591) 77950043',
+      horario: 'Filial Cochabamba · Apoyo y orientación',
       tipo: 'MEDICA_URGENTE'
     },
     {
-      nombre: 'Radio Patrulla 110 (Policía Boliviana - Emergencias Inmediatas)',
-      numero: '110',
-      horario: '24 horas',
-      tipo: 'SEGURIDAD_PUBLICA'
+      nombre: 'Central de Emergencias 911 — Cochabamba (Urgencias Médicas y Rescate)',
+      numero: '911',
+      horario: '24 horas · Cochabamba',
+      tipo: 'EMERGENCIA_GENERAL'
     },
     {
-      nombre: 'Centro Psicopedagógico PSI Aprende (Orientación y Derivación Urgente)',
-      numero: '+591 71234567',
-      horario: 'Lunes a Sábado (Atención ambulatoria)',
-      tipo: 'INSTITUCIONAL'
+      nombre: 'Radio Patrulla 110 — Policía Boliviana Cochabamba (Emergencias Inmediatas)',
+      numero: '110',
+      horario: '24 horas · Cochabamba',
+      tipo: 'SEGURIDAD_PUBLICA'
     }
   ];
+
+  /**
+   * Construye la lista de líneas de crisis de Cochabamba incorporando dinámicamente
+   * el teléfono o WhatsApp institucional configurado en Ajustes del Sistema.
+   */
+  async _getCrisisHelpLines() {
+    const lines = [...TriageService.CRISIS_HELP_LINES];
+    try {
+      if (this.configRepo) {
+        const instWhatsapp = await this.configRepo.getByKey('INSTITUCION_WHATSAPP');
+        const instTelefono = await this.configRepo.getByKey('INSTITUCION_TELEFONO');
+        const contactNumber = (instWhatsapp && instWhatsapp.trim()) || (instTelefono && instTelefono.trim()) || '';
+        if (contactNumber) {
+          lines.push({
+            nombre: 'Centro Psicopedagógico PSI Aprende (Orientación y Derivación)',
+            numero: contactNumber,
+            horario: 'Horario de atención del centro · Cochabamba',
+            tipo: 'INSTITUCIONAL'
+          });
+        }
+      }
+    } catch (err) {
+      console.warn('[TriageService] No se pudo obtener el teléfono institucional para crisis:', err.message);
+    }
+    return lines;
+  }
 
   /**
    * Anonimiza datos biomédicos y de filiación antes de enviarlos a servicios externos.
@@ -196,21 +222,22 @@ export class TriageService {
     // PASO 1: SALVAGUARDA DETERMINISTA DE CRISIS (HARD RULE)
     // =========================================================================
     if (this.isCrisisContent(rawMessage)) {
+      const crisisLines = await this._getCrisisHelpLines();
       const crisisResult = {
         tipo_consulta: 'CRISIS_EMERGENCIA',
         es_crisis: true,
         es_triaje: false,
-        respuesta_conversacional: 'Hemos detectado que estás pasando por un momento de profundo sufrimiento o riesgo vital. Tu vida, tu seguridad y tu bienestar son lo más valioso. Por favor, comunícate de inmediato con las líneas de auxilio psicológico y emergencia oficiales de Cochabamba que te comparto aquí abajo.',
+        respuesta_conversacional: 'Hemos detectado que estás pasando por un momento de profundo sufrimiento o riesgo vital. Tu vida, tu seguridad y tu bienestar son lo más valioso. Por favor, comunícate de inmediato con las líneas de auxilio psicológico y emergencia de Cochabamba que te comparto aquí abajo.',
         area_sugerida: 'Emergencia Psicológica / Hospitalaria Inmediata',
         nivel_urgencia: 'Emergencia Inmediata',
         motivo_sintetizado: 'Se ha detectado una situación de riesgo vital, sufrimiento emocional extremo o ideación crítica.',
-        recomendacion_accion: 'Comunícate ahora mismo con las líneas de contención o acude al centro médico más cercano acompañado de alguien de confianza.',
+        recomendacion_accion: 'Comunícate ahora mismo con las líneas de contención de Cochabamba o acude al centro médico más cercano acompañado de alguien de confianza.',
         preguntas_orientadoras: [
           '¿Estás acompañado(a) en este momento por alguien de confianza?',
-          '¿Puedes comunicarte ahora mismo con el Teléfono de la Esperanza al 4 4252323?',
+          '¿Puedes comunicarte ahora mismo con el Teléfono de la Esperanza Cochabamba al 4 4254242 o con emergencias al 911?',
           '¿Deseas que activemos la derivación prioritaria hacia la Dirección Médica del centro?'
         ],
-        lineas_auxilio: TriageService.CRISIS_HELP_LINES,
+        lineas_auxilio: crisisLines,
         enlace_sugerido: null,
         requiere_aviso_profesional: false,
         reorientacion_institucional: null,

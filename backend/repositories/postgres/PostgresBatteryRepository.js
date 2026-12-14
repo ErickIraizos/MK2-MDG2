@@ -1,6 +1,7 @@
 import { PostgresConnection } from '../../core/PostgresConnection.js';
 import { IBatteryRepository } from '../../domain/interfaces/IBatteryRepository.js';
 import { AppError } from '../../core/AppError.js';
+import { getBoliviaNowIsoOffset } from '../../utils/dateTime.js';
 
 export class PostgresBatteryRepository extends IBatteryRepository {
   async getAllBatteries(filters = {}) {
@@ -181,7 +182,7 @@ export class PostgresBatteryRepository extends IBatteryRepository {
       entregado_por_usuario_id = null
     } = loanData;
 
-    const returnEstimado = fecha_devolucion_estimada || new Date(Date.now() + (Number(duracion_horas) || 3) * 3600 * 1000).toISOString();
+    const returnEstimado = fecha_devolucion_estimada || getBoliviaNowIsoOffset(new Date(Date.now() + (Number(duracion_horas) || 3) * 3600 * 1000));
 
     const loanId = await PostgresConnection.transaction(async (client) => {
       // Lock exclusivo por terapeuta para evitar préstamos simultáneos con mora (RN-06)

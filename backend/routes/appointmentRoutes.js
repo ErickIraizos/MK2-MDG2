@@ -3,6 +3,7 @@ import { AppointmentController } from '../controllers/appointmentController.js';
 import { authMiddleware } from '../middlewares/authMiddleware.js';
 import { requireRole } from '../middlewares/rbacMiddleware.js';
 import { validateBody, Validators } from '../middlewares/validationMiddleware.js';
+import { parseBoliviaDateTime } from '../utils/dateTime.js';
 
 const router = Router();
 
@@ -24,7 +25,7 @@ const validateAppointmentCreate = (data) => {
   if (!Validators.isNonEmptyString(data.fecha_hora_inicio)) {
     errors.push({ field: 'fecha_hora_inicio', message: 'La fecha y hora de inicio de la cita es obligatoria.' });
   } else {
-    const d = new Date(data.fecha_hora_inicio);
+    const d = parseBoliviaDateTime(data.fecha_hora_inicio);
     if (isNaN(d.getTime())) {
       errors.push({ field: 'fecha_hora_inicio', message: 'Formato de fecha y hora inválido.' });
     }

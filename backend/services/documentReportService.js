@@ -16,6 +16,7 @@ import { RepositoryFactory } from '../core/RepositoryFactory.js';
 import { AppError } from '../core/AppError.js';
 import { assertPatientAccess } from '../core/accessControl.js';
 import { storageService, PRIVATE_BUCKET, extractStorageKey } from './storageService.js';
+import { computeBoliviaAgeParts, formatBoliviaLongDate } from '../utils/dateTime.js';
 
 export class DocumentReportService {
   constructor() {
@@ -347,11 +348,7 @@ export class DocumentReportService {
     }
 
     const ageInfo = this._parseAge(report.paciente_fecha_nacimiento);
-    const dateFormatted = new Date(report.fecha_emision || Date.now()).toLocaleDateString('es-BO', {
-      day: '2-digit',
-      month: 'long',
-      year: 'numeric'
-    });
+    const dateFormatted = formatBoliviaLongDate(report.fecha_emision || new Date());
 
     const isAdult = ageInfo.years >= 18;
     const isElderly = ageInfo.years >= 60;
@@ -963,19 +960,12 @@ export class DocumentReportService {
   }
 
   _parseAge(birthDateStr) {
-    if (!birthDateStr) return { years: 0, months: 0, formatted: 'No especificada' };
-    const birth = new Date(birthDateStr);
-    const now = new Date();
-    let years = now.getFullYear() - birth.getFullYear();
-    let months = now.getMonth() - birth.getMonth();
-    if (months < 0 || (months === 0 && now.getDate() < birth.getDate())) {
-      years--;
-      months += 12;
-    }
+    const age = computeBoliviaAgeParts(birthDateStr);
+    if (!age) return { years: 0, months: 0, formatted: 'No especificada' };
     return {
-      years,
-      months,
-      formatted: `${years} años y ${months} meses`
+      years: age.years,
+      months: age.months,
+      formatted: `${age.years} años y ${age.months} meses`
     };
   }
 

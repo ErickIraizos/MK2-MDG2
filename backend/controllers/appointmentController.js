@@ -2,6 +2,7 @@ import { AppointmentService } from '../services/appointmentService.js';
 import { RepositoryFactory } from '../core/RepositoryFactory.js';
 import { webPushService } from '../services/webPushService.js';
 import { notificationService } from '../services/notificationService.js';
+import { getBoliviaNowIsoOffset } from '../utils/dateTime.js';
 
 const appointmentService = new AppointmentService();
 
@@ -257,7 +258,7 @@ export class AppointmentController {
           anticipacionMinutos: 0,
           mensajePersonalizado: body
         });
-        await repo.updateReminderStatus(rem.id, 'ENVIADO', { enviadoAt: new Date().toISOString() });
+        await repo.updateReminderStatus(rem.id, 'ENVIADO', { enviadoAt: getBoliviaNowIsoOffset() });
       } catch (e) {}
 
       res.status(200).json({

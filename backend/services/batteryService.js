@@ -1,5 +1,6 @@
 import { RepositoryFactory } from '../core/RepositoryFactory.js';
 import { AppError } from '../core/AppError.js';
+import { getBoliviaNowIsoOffset } from '../utils/dateTime.js';
 
 export class BatteryService {
   constructor() {
@@ -66,7 +67,7 @@ export class BatteryService {
     }
 
     // Calcular fecha estimada de devolución (la validación de mora RN-06 y disponibilidad ocurre de forma atómica en createLoan)
-    const estimatedReturn = new Date(Date.now() + hours * 60 * 60 * 1000).toISOString();
+    const estimatedReturn = getBoliviaNowIsoOffset(new Date(Date.now() + hours * 60 * 60 * 1000));
 
     const loan = await this.batteryRepo.createLoan({
       bateria_id,

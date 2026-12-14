@@ -1,6 +1,7 @@
 import { AppError } from '../core/AppError.js';
 import { RepositoryFactory } from '../core/RepositoryFactory.js';
 import { assertPatientAccess } from '../core/accessControl.js';
+import { computeBoliviaAgeParts } from '../utils/dateTime.js';
 
 export class PatientService {
   constructor(
@@ -19,28 +20,17 @@ export class PatientService {
    */
   calculateChronologicalAge(birthDateString) {
     if (!birthDateString) return null;
-    const birth = new Date(birthDateString);
-    const today = new Date();
+    const age = computeBoliviaAgeParts(birthDateString);
 
-    if (isNaN(birth.getTime())) {
+    if (!age) {
       throw AppError.badRequest('La fecha de nacimiento no es válida.');
     }
 
-    if (birth > today) {
+    if (age.isFuture) {
       throw AppError.badRequest('La fecha de nacimiento no puede ser futura.');
     }
 
-    let years = today.getFullYear() - birth.getFullYear();
-    let months = today.getMonth() - birth.getMonth();
-    let days = today.getDate() - birth.getDate();
-
-    if (days < 0) {
-      months--;
-    }
-    if (months < 0) {
-      years--;
-      months += 12;
-    }
+    const { years, months } = age;
 
     // Clasificación etaria institucional
     let grupoEtario = 'INFANTIL';

@@ -4,6 +4,7 @@ import { config } from '../config/environment.js';
 import { AppError } from '../core/AppError.js';
 import { RepositoryFactory } from '../core/RepositoryFactory.js';
 import { storageService } from './storageService.js';
+import { getBoliviaNowIsoOffset } from '../utils/dateTime.js';
 
 export class AuthService {
   constructor(
@@ -383,7 +384,7 @@ export class AuthService {
 
     if (data.firma_digital_blob !== undefined) {
       const sigBlob = data.firma_digital_blob ? String(data.firma_digital_blob).trim() : null;
-      const nowIso = new Date().toISOString();
+      const nowIso = getBoliviaNowIsoOffset();
 
       await this.userRepo.update(userId, {
         firma_digital_blob: sigBlob,
