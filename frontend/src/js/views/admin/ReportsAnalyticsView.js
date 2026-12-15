@@ -1199,7 +1199,7 @@ export class ReportsAnalyticsView {
       const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
       const rolePrefix = this.isAdmin ? 'Global_Direccion' : 'Individual_Terapeuta';
       const cleanPeriodName = friendlyPeriod.replace(/\s+/g, '_');
-      const fileName = `PSI_Aprende_Reporte_Estadistico_${rolePrefix}_${cleanPeriodName}_2026.xlsx`;
+      const fileName = `PSI_Aprende_Reporte_Estadistico_${rolePrefix}_${cleanPeriodName}_${new Date().getFullYear()}.xlsx`;
       
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');

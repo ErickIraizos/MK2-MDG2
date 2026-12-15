@@ -206,8 +206,8 @@ _Centro Psicopedagógico PSI Aprende_`;
         await webPushService.sendNotificationToUser(cita.tutor_usuario_id, {
           title: notificationTitle,
           body: notificationBody,
-          icon: '/icons/icon-192x192.png',
-          badge: '/icons/icon-192x192.png',
+          icon: '/icons/icon-192.png',
+          badge: '/icons/icon-192.png',
           url: '#/appointments',
           data: { citaId: cita.id, tipo: windowType },
           actions: [
@@ -241,7 +241,7 @@ _Centro Psicopedagógico PSI Aprende_`;
         await webPushService.sendNotificationToUser(cita.terapeuta_usuario_id, {
           title: therapistTitle,
           body: therapistBody,
-          icon: '/icons/icon-192x192.png',
+          icon: '/icons/icon-192.png',
           url: '#/appointments',
           data: { citaId: cita.id }
         });
@@ -312,8 +312,8 @@ _Cochabamba - Bolivia_`;
         await webPushService.sendNotificationToUser(rem.tutor_usuario_id, {
           title,
           body,
-          icon: '/icons/icon-192x192.png',
-          badge: '/icons/icon-192x192.png',
+          icon: '/icons/icon-192.png',
+          badge: '/icons/icon-192.png',
           url: '#/appointments',
           data: { citaId: rem.cita_id, tipo: 'RECORDATORIO_PROGRAMADO' },
           actions: [

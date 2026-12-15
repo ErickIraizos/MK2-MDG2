@@ -39,7 +39,7 @@ export class GlossaryService {
 
     const category = data.category || 'RULES';
     const category_name = data.category_name || CATEGORY_NAMES[category] || 'General';
-    const autor = user ? `${user.nombre || user.email}` : 'Equipo PSI Aprende';
+    const autor = user ? `${user.nombre_completo || user.nombre || user.email}` : 'Equipo PSI Aprende';
 
     return this.repo.createTerm({
       ...data,
@@ -55,7 +55,7 @@ export class GlossaryService {
 
     const category = data.category || existing.category;
     const category_name = data.category_name || CATEGORY_NAMES[category] || existing.category_name;
-    const autor = user ? `${user.nombre || user.email}` : existing.autor;
+    const autor = user ? `${user.nombre_completo || user.nombre || existing.autor}` : existing.autor;
 
     return this.repo.updateTerm(id, {
       ...data,

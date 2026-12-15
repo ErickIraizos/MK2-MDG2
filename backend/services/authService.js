@@ -180,7 +180,7 @@ export class AuthService {
 
       // Si es paciente adulto autónomo, registrar su expediente clínico de inmediato
       if (isAdultPatient) {
-        const nextCode = await patientRepo.getNextExpedienteCode();
+        const nextCode = await patientRepo.getNextCorrelativeCode();
         const adultPatient = await patientRepo.create({
           codigo_expediente: nextCode,
           nombres: tutNombres,
@@ -202,7 +202,7 @@ export class AuthService {
         const childParts = menor_nombre.trim().split(/\s+/);
         const childNombres = childParts[0] || '';
         const childApellidos = childParts.slice(1).join(' ') || tutApellidos;
-        const nextCode = await patientRepo.getNextExpedienteCode();
+        const nextCode = await patientRepo.getNextCorrelativeCode();
 
         const childPatient = await patientRepo.create({
           codigo_expediente: nextCode,
@@ -252,7 +252,11 @@ export class AuthService {
         nombre_completo: newUser.nombre_completo,
         email: newUser.email,
         rol: newUser.rol_nombre,
-        telefono: newUser.telefono
+        telefono: newUser.telefono,
+        foto_url: newUser.foto_url || null,
+        firma_digital_blob: null,
+        terapeuta: null,
+        tutor: tutorRecord
       }
     };
   }

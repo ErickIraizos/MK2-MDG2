@@ -1,5 +1,6 @@
 import { RepositoryFactory } from '../core/RepositoryFactory.js';
 import { AppError } from '../core/AppError.js';
+import { assertPatientAccess } from '../core/accessControl.js';
 import { getBoliviaTodayDateString } from '../utils/dateTime.js';
 import { storageService, PRIVATE_BUCKET, extractStorageKey } from './storageService.js';
 
@@ -13,37 +14,17 @@ export class ClinicalRecordService {
   }
 
   /**
-   * Valida que el terapeuta en sesión solo acceda a pacientes asignados a su cargo (Secreto Profesional y RBAC).
-   * La Dirección Médica (ADMIN) cuenta con acceso total de auditoría.
-   * Si allowTutor es true y el rol es TUTOR, valida tutela legal activa en paciente_tutor.
+   * Valida que el usuario en sesión pueda acceder al expediente del paciente.
+   * Reutiliza assertPatientAccess (incluye creador y derivaciones activas).
    */
-  async _assertTherapistAccess(historyOrPatient, currentUser, actionDescription = 'consultar este expediente', allowTutor = false) {
-    if (currentUser.rol === 'ADMIN') return null;
-
-    if (currentUser.rol === 'TERAPEUTA') {
-      const therapist = await this.therapistRepo.findByUserId(currentUser.id);
-      const assignedTherapistId = historyOrPatient.terapeuta_id || historyOrPatient.paciente_terapeuta_id;
-      if (!therapist || assignedTherapistId !== therapist.id) {
-        throw AppError.forbidden(
-          `Acceso confidencial restringido: Solo el especialista tratante asignado o la Dirección Médica pueden ${actionDescription}.`
-        );
-      }
-      return therapist;
-    }
-
-    if (currentUser.rol === 'TUTOR' && allowTutor) {
-      const pacienteId = historyOrPatient.paciente_id || historyOrPatient.id;
-      const relation = await this.recordRepo.checkTutorPatientRelation(pacienteId, currentUser.id);
-
-      if (!relation) {
-        throw AppError.forbidden(
-          `Acceso confidencial denegado: El tutor no tiene tutela legal registrada sobre este paciente para ${actionDescription}.`
-        );
-      }
-      return null;
-    }
-
-    throw AppError.forbidden('Acceso denegado: Rol no autorizado para operar expedientes clínicos.');
+  async _assertTherapistAccess(historyOrPatient, currentUser, actionDescription = 'consultar este expediente', allowTutor = false, allowReception = false) {
+    const pacienteId = historyOrPatient.paciente_id || historyOrPatient.id;
+    const access = await assertPatientAccess(pacienteId, currentUser, {
+      allowReception,
+      allowTutor,
+      actionDescription
+    });
+    return access?.therapist || null;
   }
 
   /**
@@ -73,7 +54,7 @@ export class ClinicalRecordService {
       throw AppError.notFound(`El paciente con ID [${pacienteId}] no existe.`);
     }
 
-    await this._assertTherapistAccess(patient, currentUser, 'abrir o consultar este expediente clínico');
+    await this._assertTherapistAccess(patient, currentUser, 'abrir o consultar este expediente clínico', false, true);
 
     let history = await this.recordRepo.findHistoryByPatientId(pacienteId);
 
@@ -94,8 +75,9 @@ export class ClinicalRecordService {
       });
     }
 
-    const anamnesis = await this.recordRepo.getAnamnesisByHistoryId(history.id);
-    const soapNotes = await this.recordRepo.findSoapNotesByHistoryId(history.id);
+    const isReception = currentUser.rol === 'RECEPCION';
+    const anamnesis = isReception ? null : await this.recordRepo.getAnamnesisByHistoryId(history.id);
+    const soapNotes = isReception ? [] : await this.recordRepo.findSoapNotesByHistoryId(history.id);
     const consentRepo = RepositoryFactory.getConsentRepository();
     const hasConsent = await consentRepo.hasActiveConsent(history.paciente_id);
 

@@ -105,8 +105,8 @@ export class PaymentController {
 
       res.status(200).json({
         success: true,
-        message: estado === 'VERIFICADO' 
-          ? '¡Pago verificado y acreditado exitosamente!' 
+        message: ['VERIFICADO', 'COMPLETADO'].includes(estado || 'VERIFICADO')
+          ? '¡Pago verificado y acreditado exitosamente!'
           : 'Comprobante rechazado.',
         data: updated
       });

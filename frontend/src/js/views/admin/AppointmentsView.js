@@ -353,14 +353,14 @@ export class AppointmentsView {
 
             <div style="flex: 1; min-width: min(100%, 190px);">
               <select id="select-filter-estado" class="soft-select">
-                <option value="">-- Todos los Estados --</option>
-                <option value="PROGRAMADA">Programada</option>
-                <option value="CONFIRMADA">Confirmada</option>
-                <option value="EN_ATENCION">En Sala Ahora</option>
-                <option value="ATENDIDA">Atendida</option>
-                <option value="REPROGRAMADA">Reprogramada</option>
-                <option value="CANCELADA">Cancelada</option>
-                <option value="AUSENTE">Ausente</option>
+                <option value="" ${!this.filterStatus ? 'selected' : ''}>-- Todos los Estados --</option>
+                <option value="PROGRAMADA" ${this.filterStatus === 'PROGRAMADA' ? 'selected' : ''}>Programada</option>
+                <option value="CONFIRMADA" ${this.filterStatus === 'CONFIRMADA' ? 'selected' : ''}>Confirmada</option>
+                <option value="EN_ATENCION" ${this.filterStatus === 'EN_ATENCION' ? 'selected' : ''}>En Sala Ahora</option>
+                <option value="ATENDIDA" ${this.filterStatus === 'ATENDIDA' ? 'selected' : ''}>Atendida</option>
+                <option value="REPROGRAMADA" ${this.filterStatus === 'REPROGRAMADA' ? 'selected' : ''}>Reprogramada</option>
+                <option value="CANCELADA" ${this.filterStatus === 'CANCELADA' ? 'selected' : ''}>Cancelada</option>
+                <option value="AUSENTE" ${this.filterStatus === 'AUSENTE' ? 'selected' : ''}>Ausente</option>
               </select>
             </div>
           </div>
@@ -1207,10 +1207,22 @@ export class AppointmentsView {
             .filter(a => a.fecha_hora_inicio && a.fecha_hora_inicio.slice(0, 10) === dayStr)
             .sort((a, b) => a.fecha_hora_inicio.localeCompare(b.fecha_hora_inicio));
 
-          // Desglose de ocupación por salas
-          const sala1Count = dayAppointments.filter(s => s.ambiente_id === 1).length;
-          const sala2Count = dayAppointments.filter(s => s.ambiente_id === 2).length;
-          const sala3Count = dayAppointments.filter(s => s.ambiente_id === 3).length;
+          // Desglose dinámico de ocupación por salas
+          const activeRooms = (this.rooms && this.rooms.length > 0)
+            ? this.rooms
+            : [{ id: 1, codigo: 'Sala 1', nombre: 'Consultorio 1' }, { id: 2, codigo: 'Sala 2', nombre: 'Consultorio 2' }, { id: 3, codigo: 'Sala 3', nombre: 'Consultorio 3' }];
+          const roomBadges = activeRooms.map((r, rIdx) => {
+            const count = dayAppointments.filter(s => Number(s.ambiente_id) === Number(r.id)).length;
+            if (count === 0) return '';
+            const badgeClass = rIdx % 3 === 0 ? 'soft-badge-indigo' : (rIdx % 3 === 1 ? 'soft-badge-lavender' : 'soft-badge-amber');
+            const dotColor = rIdx % 3 === 0 ? 'var(--soft-indigo-accent)' : (rIdx % 3 === 1 ? 'var(--soft-purple-primary)' : '#D97706');
+            return `
+              <span class="soft-badge ${badgeClass}" title="${this.escapeHtml(r.nombre || r.codigo)}" style="font-size: 0.7rem; padding: 0.22rem 0.6rem;">
+                <span style="width: 6px; height: 6px; border-radius: 50%; background: ${dotColor}; display: inline-block;"></span>
+                <span>${this.escapeHtml(r.codigo || `Sala ${r.id}`)} (${count})</span>
+              </span>
+            `;
+          }).join('');
 
           // Primera cita del día para previsualización inmediata
           const firstApt = dayAppointments[0];
@@ -1252,24 +1264,7 @@ export class AppointmentsView {
 
                   <!-- Insignias suaves de los consultorios físicos -->
                   <div style="display: flex; gap: 0.4rem; margin: 1rem 0; flex-wrap: wrap; justify-content: center;">
-                    ${sala1Count > 0 ? `
-                      <span class="soft-badge soft-badge-indigo" title="Consultorio 1 - Infantil / Neuropsicología" style="font-size: 0.7rem; padding: 0.22rem 0.6rem;">
-                        <span style="width: 6px; height: 6px; border-radius: 50%; background: var(--soft-indigo-accent); display: inline-block;"></span>
-                        <span>Sala 1 (${sala1Count})</span>
-                      </span>
-                    ` : ''}
-                    ${sala2Count > 0 ? `
-                      <span class="soft-badge soft-badge-lavender" title="Consultorio 2 - Evaluación Integral y Terapia Conductual" style="font-size: 0.7rem; padding: 0.22rem 0.6rem;">
-                        <span style="width: 6px; height: 6px; border-radius: 50%; background: var(--soft-purple-primary); display: inline-block;"></span>
-                        <span>Sala 2 (${sala2Count})</span>
-                      </span>
-                    ` : ''}
-                    ${sala3Count > 0 ? `
-                      <span class="soft-badge soft-badge-amber" title="Consultorio 3 - Adultos y Psicogerontología" style="font-size: 0.7rem; padding: 0.22rem 0.6rem;">
-                        <span style="width: 6px; height: 6px; border-radius: 50%; background: #D97706; display: inline-block;"></span>
-                        <span>Sala 3 (${sala3Count})</span>
-                      </span>
-                    ` : ''}
+                    ${roomBadges}
                     ${dayAppointments.length === 0 ? `
                       <span style="font-size: 0.76rem; color: var(--soft-text-muted); font-style: italic;">Sin salas ocupadas</span>
                     ` : ''}
@@ -1920,6 +1915,10 @@ export class AppointmentsView {
     const titleDate = document.getElementById('calendar-date-title');
 
     datePicker?.addEventListener('change', (e) => {
+      if (!e.target.value) {
+        e.target.value = this.selectedDate;
+        return;
+      }
       this.selectedDate = e.target.value;
       this.selectedMonthDay = this.selectedDate;
       if (titleDate) {
@@ -2257,9 +2256,15 @@ export class AppointmentsView {
       const isSelected = (dateStr === this.publicSelectedDay);
       const isToday = (dateStr === this.getLocalDateString());
 
-      const sala1Count = daySlots.filter(s => s.ambiente_id === 1).length;
-      const sala2Count = daySlots.filter(s => s.ambiente_id === 2).length;
-      const sala3Count = daySlots.filter(s => s.ambiente_id === 3).length;
+      const activeRooms = (this.rooms && this.rooms.length > 0)
+        ? this.rooms
+        : [{ id: 1, codigo: 'Sala 1', nombre: 'Consultorio 1' }, { id: 2, codigo: 'Sala 2', nombre: 'Consultorio 2' }, { id: 3, codigo: 'Sala 3', nombre: 'Consultorio 3' }];
+      const dotsHtml = activeRooms.map((r, rIdx) => {
+        const count = daySlots.filter(s => Number(s.ambiente_id) === Number(r.id)).length;
+        if (count === 0) return '';
+        const dotColor = rIdx % 3 === 0 ? 'var(--soft-indigo-accent)' : (rIdx % 3 === 1 ? 'var(--soft-purple-primary)' : '#D97706');
+        return `<span title="${this.escapeHtml(r.nombre || r.codigo)} ocupada (${count})" style="width: 6px; height: 6px; border-radius: 50%; background: ${dotColor}; display: inline-block;"></span>`;
+      }).join('');
 
       cellsHtml += `
         <div class="public-cal-day-cell" data-date="${dateStr}" 
@@ -2278,10 +2283,8 @@ export class AppointmentsView {
             ` : ''}
           </div>
 
-          <div style="display: flex; gap: 3px; margin-top: 4px;">
-            ${sala1Count > 0 ? `<span title="Sala 1 ocupada (${sala1Count})" style="width: 6px; height: 6px; border-radius: 50%; background: var(--soft-indigo-accent); display: inline-block;"></span>` : ''}
-            ${sala2Count > 0 ? `<span title="Sala 2 ocupada (${sala2Count})" style="width: 6px; height: 6px; border-radius: 50%; background: var(--soft-purple-primary); display: inline-block;"></span>` : ''}
-            ${sala3Count > 0 ? `<span title="Sala 3 ocupada (${sala3Count})" style="width: 6px; height: 6px; border-radius: 50%; background: #D97706; display: inline-block;"></span>` : ''}
+          <div style="display: flex; gap: 3px; margin-top: 4px; flex-wrap: wrap;">
+            ${dotsHtml}
           </div>
         </div>
       `;
@@ -3703,6 +3706,15 @@ _Cochabamba - Bolivia_`;
         closeEdit();
 
         this.selectedDate = fecha;
+        this.selectedMonthDay = fecha;
+        const dp = document.getElementById('calendar-date-picker');
+        const dt = document.getElementById('calendar-date-title');
+        if (dp) dp.value = fecha;
+        if (dt) {
+          dt.textContent = this.viewMode === 'MONTH'
+            ? this.formatMonthHeader(fecha)
+            : this.formatDateHeader(fecha);
+        }
         window.dispatchEvent(new CustomEvent('appointment-status-changed', {
           detail: { citaId: apt.id, estado: 'PROGRAMADA' }
         }));

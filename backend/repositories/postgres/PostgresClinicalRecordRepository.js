@@ -205,7 +205,7 @@ export class PostgresClinicalRecordRepository extends IClinicalRecordRepository 
 
   async getTutorIdByUserId(usuarioId) {
     const { rows } = await PostgresConnection.query(
-      `SELECT id, nombres, apellidos FROM tutores WHERE usuario_id = $1 LIMIT 1`,
+      `SELECT id, nombres, apellidos, ci FROM tutores WHERE usuario_id = $1 LIMIT 1`,
       [usuarioId]
     );
     return rows[0] || null;

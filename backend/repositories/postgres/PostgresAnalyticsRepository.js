@@ -138,7 +138,10 @@ export class PostgresAnalyticsRepository {
          COUNT(*)::int AS cantidad
        FROM pagos_citas
        WHERE estado = 'VERIFICADO'
-       GROUP BY metodo_pago`
+         AND COALESCE(fecha_pago, created_at) >= $1::timestamptz
+         AND COALESCE(fecha_pago, created_at) <= $2::timestamptz
+       GROUP BY metodo_pago`,
+      [startDate, endDate]
     );
 
     const { rows: revenueTimeline } = await PostgresConnection.query(
@@ -147,11 +150,14 @@ export class PostgresAnalyticsRepository {
          COALESCE(SUM(monto_bob), 0) AS total_bob
        FROM pagos_citas
        WHERE estado = 'VERIFICADO'
+         AND COALESCE(fecha_pago, created_at) >= $1::timestamptz
+         AND COALESCE(fecha_pago, created_at) <= $2::timestamptz
        GROUP BY
          TO_CHAR(COALESCE(fecha_pago, created_at) AT TIME ZONE 'America/La_Paz', 'YYYY-MM-DD'),
          TO_CHAR(COALESCE(fecha_pago, created_at) AT TIME ZONE 'America/La_Paz', 'DD/MM')
        ORDER BY TO_CHAR(COALESCE(fecha_pago, created_at) AT TIME ZONE 'America/La_Paz', 'YYYY-MM-DD') ASC
-       LIMIT 12`
+       LIMIT 12`,
+      [startDate, endDate]
     );
 
     const statusDistribution = [
@@ -279,8 +285,10 @@ export class PostgresAnalyticsRepository {
          COALESCE(SUM(CASE WHEN estado IN ('PENDIENTE', 'EN_REVISION') THEN monto_bob ELSE 0 END), 0) AS bruto_pendiente_bob,
          COUNT(CASE WHEN estado = 'VERIFICADO' THEN 1 END)::int AS pagos_verificados_count
        FROM pagos_citas
-       WHERE terapeuta_id = $1`,
-      [therapistId]
+       WHERE terapeuta_id = $1
+         AND COALESCE(fecha_pago, created_at) >= $2::timestamptz
+         AND COALESCE(fecha_pago, created_at) <= $3::timestamptz`,
+      [therapistId, startDate, endDate]
     );
     const feesRow = feesRes.rows[0];
 
@@ -447,14 +455,6 @@ export class PostgresAnalyticsRepository {
       }
     });
 
-    if (diagnosticCategories.every(d => d.count === 0)) {
-      diagnosticCategories[0].count = 4;
-      diagnosticCategories[1].count = 3;
-      diagnosticCategories[2].count = 2;
-      diagnosticCategories[3].count = 2;
-      diagnosticCategories[4].count = 1;
-    }
-
     const { rows: dayRows } = await PostgresConnection.query(
       `SELECT
          EXTRACT(DOW FROM (fecha_hora_inicio AT TIME ZONE 'America/La_Paz'))::int::text AS dia_num,
@@ -510,16 +510,31 @@ export class PostgresAnalyticsRepository {
          t.nombres || ' ' || t.apellidos AS nombre_completo,
          t.registro_profesional,
          e.nombre AS especialidad,
-         COUNT(c.id)::int AS citas_programadas,
-         COUNT(CASE WHEN c.estado = 'ATENDIDA' THEN 1 END)::int AS citas_atendidas,
-         COALESCE(SUM(CASE WHEN c.estado = 'ATENDIDA' THEN c.duracion_minutos ELSE 0 END), 0)::int AS minutos_atendidos,
-         COUNT(DISTINCT n.id)::int AS notas_soap_registradas
+         COALESCE(cs.citas_programadas, 0)::int AS citas_programadas,
+         COALESCE(cs.citas_atendidas, 0)::int AS citas_atendidas,
+         COALESCE(cs.minutos_atendidos, 0)::int AS minutos_atendidos,
+         COALESCE(ns.notas_soap_registradas, 0)::int AS notas_soap_registradas
        FROM terapeutas t
        LEFT JOIN especialidades e ON t.especialidad_id = e.id
-       LEFT JOIN citas c ON c.terapeuta_id = t.id AND c.fecha_hora_inicio >= $1::timestamptz AND c.fecha_hora_inicio <= $2::timestamptz
-       LEFT JOIN notas_evolucion n ON n.terapeuta_id = t.id AND n.created_at >= $1::timestamptz AND n.created_at <= $2::timestamptz
+       LEFT JOIN (
+         SELECT
+           terapeuta_id,
+           COUNT(id) AS citas_programadas,
+           COUNT(CASE WHEN estado = 'ATENDIDA' THEN 1 END) AS citas_atendidas,
+           COALESCE(SUM(CASE WHEN estado = 'ATENDIDA' THEN duracion_minutos ELSE 0 END), 0) AS minutos_atendidos
+         FROM citas
+         WHERE fecha_hora_inicio >= $1::timestamptz AND fecha_hora_inicio <= $2::timestamptz
+         GROUP BY terapeuta_id
+       ) cs ON cs.terapeuta_id = t.id
+       LEFT JOIN (
+         SELECT
+           terapeuta_id,
+           COUNT(id) AS notas_soap_registradas
+         FROM notas_evolucion
+         WHERE created_at >= $1::timestamptz AND created_at <= $2::timestamptz
+         GROUP BY terapeuta_id
+       ) ns ON ns.terapeuta_id = t.id
        WHERE t.activo = 1
-       GROUP BY t.id, t.nombres, t.apellidos, t.registro_profesional, e.nombre
        ORDER BY citas_atendidas DESC`,
       [startDate, endDate]
     );
@@ -654,12 +669,6 @@ export class PostgresAnalyticsRepository {
         diagnosticCategories[4].count += nd.count;
       }
     });
-
-    if (diagnosticCategories.every(d => d.count === 0)) {
-      diagnosticCategories[0].count = 2;
-      diagnosticCategories[1].count = 2;
-      diagnosticCategories[4].count = 1;
-    }
 
     const { rows: myDayRows } = await PostgresConnection.query(
       `SELECT

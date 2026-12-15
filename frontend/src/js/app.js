@@ -239,7 +239,8 @@ class App {
       id: user?.id || null,
       rol: user?.rol || null,
       nombre: user?.nombre_completo || null,
-      centro: publicConfig?.NOMBRE_CENTRO || null
+      foto: user?.foto_url || user?.terapeuta?.foto_url || null,
+      centro: publicConfig?.INSTITUCION_NOMBRE || publicConfig?.NOMBRE_CENTRO || null
     });
 
     if (shellSignature === this._lastShellSignature) {

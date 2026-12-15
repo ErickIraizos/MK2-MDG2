@@ -34,7 +34,8 @@ class ApiClient {
       if (!response.ok) {
         // Manejo automático de sesión expirada
         if (response.status === 401) {
-          if (store.isAuthenticated()) {
+          const hadToken = Boolean(token || store.getState().token);
+          if (hadToken || store.isAuthenticated()) {
             Toast.error('Su sesión ha expirado. Por favor, vuelva a ingresar.');
             store.clearSession();
             window.location.hash = '#/login';

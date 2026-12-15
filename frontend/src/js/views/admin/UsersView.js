@@ -571,9 +571,7 @@ export class UsersView {
           btn.disabled = true;
           await apiClient.put(`/users/${userId}/status`, { activo: newActive });
           Toast.success(`Estado de "${userName}" actualizado a ${newActive ? 'Activo' : 'Inactivo'}.`);
-          const target = this.users.find(u => String(u.id) === String(userId));
-          if (target) target.activo = newActive ? 1 : 0;
-          this.renderUsersTable();
+          await this.render();
         } catch (err) {
           Toast.error(err.message || 'Error al actualizar estado del usuario.');
           btn.disabled = false;
@@ -936,24 +934,27 @@ export class UsersView {
       });
     }
 
-    // Auto-apertura de modal o selección de pestaña por Deep Linking (MindBot IA o enlaces directos)
-    const currentHash = window.location.hash;
-    if (currentHash.includes('audit')) {
-      setTimeout(() => {
-        btnViewAudit?.click();
-      }, 150);
-    } else if (currentHash.includes('/users/new') || currentHash.includes('modal=new-user')) {
-      setTimeout(() => {
-        btnOpenModal?.click();
-      }, 150);
-    } else if (currentHash.includes('inactive')) {
-      setTimeout(() => {
-        tabInactive?.click();
-      }, 150);
-    } else if (currentHash.includes('tutors')) {
-      setTimeout(() => {
-        tabTutors?.click();
-      }, 150);
+    // Auto-apertura de modal o selección de pestaña por Deep Linking (solo una vez por navegación)
+    if (!this._deepLinkHandled) {
+      this._deepLinkHandled = true;
+      const currentHash = window.location.hash;
+      if (currentHash.includes('audit')) {
+        setTimeout(() => {
+          btnViewAudit?.click();
+        }, 150);
+      } else if (currentHash.includes('/users/new') || currentHash.includes('modal=new-user')) {
+        setTimeout(() => {
+          btnOpenModal?.click();
+        }, 150);
+      } else if (currentHash.includes('inactive')) {
+        setTimeout(() => {
+          tabInactive?.click();
+        }, 150);
+      } else if (currentHash.includes('tutors')) {
+        setTimeout(() => {
+          tabTutors?.click();
+        }, 150);
+      }
     }
   }
 }

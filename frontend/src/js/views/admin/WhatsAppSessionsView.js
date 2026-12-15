@@ -281,9 +281,6 @@ export class WhatsAppSessionsView {
         </div>
       </div>
 
-        </div>
-      </div>
-
       <!-- MODAL NIVEL 2: GESTIÓN Y ENVÍO DE RECORDATORIO DE CITA (SPRINT 9) -->
       <div id="appointment-reminder-modal-backdrop" class="modal-backdrop" style="display: none; position: fixed; inset: 0; background: rgba(36, 40, 91, 0.45); backdrop-filter: blur(8px); z-index: 2000; align-items: center; justify-content: center; padding: 1rem;">
         <div class="soft-modal-card" style="max-width: 580px; width: 100%;">
@@ -524,13 +521,13 @@ export class WhatsAppSessionsView {
     try {
       this.user = this.user || store.getState().user || {};
 
-      // Localizar la sesión individual del usuario logueado
-      const myTherapistRecord = this.sessions.find(s => s.usuario_id === this.user?.id || s.terapeuta_id === this.user?.id);
+      // Localizar la sesión individual del usuario logueado únicamente por usuario_id (evita colisión con terapeuta_id)
+      const myTherapistRecord = this.sessions.find(s => Number(s.usuario_id) === Number(this.user?.id));
       const myPhone = this.user?.telefono || myTherapistRecord?.terapeuta_telefono_oficial || 'Sin registrar';
       const myLiveStatus = myTherapistRecord?.estado_en_vivo || (myTherapistRecord?.estado === 'CONECTADO' ? 'CONECTADO' : 'DESCONECTADO');
       const isMyConnected = myLiveStatus === 'CONECTADO';
       const isMyReconnecting = myLiveStatus === 'RECONECTANDO';
-      const myTherapistId = myTherapistRecord ? myTherapistRecord.terapeuta_id : 1;
+      const myTherapistId = myTherapistRecord ? myTherapistRecord.terapeuta_id : (this.sessions[0]?.terapeuta_id || null);
 
     const connectedTotal = this.sessions.filter(s => s.estado_en_vivo === 'CONECTADO').length;
 
@@ -1025,7 +1022,13 @@ export class WhatsAppSessionsView {
     };
 
     if (dateInput) {
-      dateInput.addEventListener('change', (e) => handleDateChange(e.target.value));
+      dateInput.addEventListener('change', (e) => {
+        if (!e.target.value) {
+          e.target.value = this.selectedDay;
+          return;
+        }
+        handleDateChange(e.target.value);
+      });
     }
 
     if (prevDayBtn) {
@@ -1048,9 +1051,7 @@ export class WhatsAppSessionsView {
 
     if (todayBtn) {
       todayBtn.addEventListener('click', () => {
-        const now = new Date();
-        const pad = (n) => String(n).padStart(2, '0');
-        handleDateChange(`${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`);
+        handleDateChange(this.getBoliviaDateString());
       });
     }
 
@@ -1308,7 +1309,9 @@ _Centro Integral Psicopedagógico PSI Aprende_`;
     patientSelect?.addEventListener('change', () => {
       const selected = patientSelect.value;
       if (selected && phoneInput) {
-        phoneInput.value = selected.slice(-8);
+        const parsed = this.splitPhone(selected);
+        if (countrySelect) countrySelect.value = parsed.code;
+        phoneInput.value = parsed.number;
       }
       this.generateManualMessageText();
     });
@@ -1330,9 +1333,9 @@ _Centro Integral Psicopedagógico PSI Aprende_`;
 
   async openTestModal(therapistId = null) {
     const modal = document.getElementById('test-modal-backdrop');
-    const myTherapistRecord = this.sessions.find(s => s.usuario_id === this.user.id || s.terapeuta_id === this.user.id);
+    const myTherapistRecord = this.sessions.find(s => Number(s.usuario_id) === Number(this.user.id));
     const myPhone = this.user.telefono || myTherapistRecord?.terapeuta_telefono_oficial || 'Sin registrar';
-    const myTherapistId = myTherapistRecord ? myTherapistRecord.terapeuta_id : (this.user.rol === 'ADMIN' ? 1 : (therapistId || 1));
+    const myTherapistId = therapistId || (myTherapistRecord ? myTherapistRecord.terapeuta_id : (this.sessions[0]?.terapeuta_id || 1));
 
     const idInput = document.getElementById('test-therapist-id');
     const nameEl = document.getElementById('test-sender-name');
@@ -1960,19 +1963,12 @@ _Centro Integral Psicopedagógico PSI Aprende_`;
       `;
     }
 
-    // Procesar teléfono del tutor
+    // Procesar teléfono del tutor respetando códigos internacionales
     const rawPhone = (apt.tutor_whatsapp || '').trim();
     if (countrySelect && phoneInput) {
-      if (rawPhone.startsWith('+591')) {
-        countrySelect.value = '+591';
-        phoneInput.value = rawPhone.slice(4).trim();
-      } else if (rawPhone.startsWith('591')) {
-        countrySelect.value = '+591';
-        phoneInput.value = rawPhone.slice(3).trim();
-      } else {
-        countrySelect.value = '+591';
-        phoneInput.value = rawPhone.replace(/[^\d]/g, '');
-      }
+      const parsed = this.splitPhone(rawPhone);
+      countrySelect.value = parsed.code;
+      phoneInput.value = parsed.number;
     }
 
     if (timingSelect) timingSelect.value = '30';
@@ -2222,6 +2218,7 @@ _Cochabamba - Bolivia_`;
         closeModal();
 
         this.selectedDay = newDate;
+        this.selectedMonth = newDate.slice(0, 7);
         const dateInput = document.getElementById('input-wa-agenda-date');
         if (dateInput) dateInput.value = newDate;
 

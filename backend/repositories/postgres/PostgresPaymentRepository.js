@@ -612,11 +612,11 @@ export class PostgresPaymentRepository extends IPaymentRepository {
 
   async updateQrConfig(configData, userId = null) {
     const map = {
-      PAGO_QR_IMAGEN: configData.qr_imagen,
-      PAGO_BANCO_NOMBRE: configData.banco_nombre,
-      PAGO_CUENTA_TITULAR: configData.cuenta_titular,
-      PAGO_CUENTA_NUMERO: configData.cuenta_numero,
-      PAGO_QR_INSTRUCCIONES: configData.instrucciones
+      PAGO_QR_IMAGEN: configData.qr_imagen ?? configData.PAGO_QR_IMAGEN,
+      PAGO_BANCO_NOMBRE: configData.banco_nombre ?? configData.PAGO_BANCO_NOMBRE,
+      PAGO_CUENTA_TITULAR: configData.cuenta_titular ?? configData.PAGO_CUENTA_TITULAR,
+      PAGO_CUENTA_NUMERO: configData.cuenta_numero ?? configData.PAGO_CUENTA_NUMERO,
+      PAGO_QR_INSTRUCCIONES: configData.instrucciones ?? configData.PAGO_QR_INSTRUCCIONES
     };
 
     const sql = `

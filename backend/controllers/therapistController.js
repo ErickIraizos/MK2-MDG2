@@ -73,6 +73,13 @@ export class TherapistController {
 
       if (req.params.id) {
         await therapistService.updateTherapist(req.params.id, { foto_url: uploaded.publicUrl }, req.user?.id, req.ip);
+      } else if (req.user?.id) {
+        const ownTherapist = await therapistService.getTherapistByUserId(req.user.id);
+        if (ownTherapist) {
+          await therapistService.updateTherapist(ownTherapist.id, { foto_url: uploaded.publicUrl }, req.user.id, req.ip);
+        } else {
+          await therapistService.userRepo.update(req.user.id, { foto_url: uploaded.publicUrl });
+        }
       }
 
       res.status(200).json({

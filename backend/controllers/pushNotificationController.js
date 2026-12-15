@@ -69,8 +69,8 @@ export class PushNotificationController {
       const payload = {
         title: 'Prueba Web Push - PSI Aprende',
         body: '¡Excelente! Las notificaciones nativas PWA están configuradas y funcionando.',
-        icon: '/icons/icon-192x192.png',
-        badge: '/icons/icon-192x192.png',
+        icon: '/icons/icon-192.png',
+        badge: '/icons/icon-192.png',
         url: '#/',
         data: { test: true, timestamp: Date.now() }
       };

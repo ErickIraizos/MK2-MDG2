@@ -33,6 +33,16 @@ export const errorHandlerMiddleware = (err, req, res, next) => {
     if (config.env === 'development') {
       details = err.message;
     }
+  } else if (err.code === '23505') {
+    statusCode = 409;
+    errorCode = 'DUPLICATE_ENTRY';
+    message = 'Ya existe un registro con los mismos datos únicos (código, matrícula o correo).';
+    if (config.env === 'development') details = err.detail || err.message;
+  } else if (err.code === '23503' || err.code === '23514' || err.code === '22P02') {
+    statusCode = 400;
+    errorCode = 'VALIDATION_DATABASE_ERROR';
+    message = 'Los datos enviados no cumplen las reglas de integridad o formato requeridas.';
+    if (config.env === 'development') details = err.detail || err.message;
   } else if (config.env === 'development') {
     message = err.message || message;
     details = err.stack;

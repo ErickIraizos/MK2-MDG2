@@ -198,8 +198,8 @@ export class WhatsAppController {
           await webPushService.sendNotificationToUser(cita.tutor_usuario_id, {
             title: pwaTitle,
             body: pwaBody,
-            icon: '/icons/icon-192x192.png',
-            badge: '/icons/icon-192x192.png',
+            icon: '/icons/icon-192.png',
+            badge: '/icons/icon-192.png',
             url: '#/appointments',
             data: { citaId: cita.id, tipo: 'RECORDATORIO_INMEDIATO' }
           });

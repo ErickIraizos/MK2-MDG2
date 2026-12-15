@@ -224,8 +224,8 @@ export class AppointmentController {
           const pushRes = await webPushService.sendNotificationToUser(tutorUsuarioId, {
             title,
             body,
-            icon: '/icons/icon-192x192.png',
-            badge: '/icons/icon-192x192.png',
+            icon: '/icons/icon-192.png',
+            badge: '/icons/icon-192.png',
             url: '#/appointments',
             data: { citaId: cita.id, tipo: 'RECORDATORIO_MANUAL_PWA' },
             actions: [

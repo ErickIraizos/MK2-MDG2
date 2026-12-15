@@ -63,7 +63,7 @@ export class NotificationCenter {
     // Escuchar notificaciones push nativas emitidas por el Service Worker
     if ('serviceWorker' in navigator) {
       this._swMessageHandler = (event) => {
-        if (event.data?.type === 'PUSH_NOTIFICATION_RECEIVED') {
+        if (event.data?.type === 'PUSH_NOTIFICATION_RECEIVED' || event.data?.type === 'NOTIFICATION_ACTION') {
           this.refreshUnreadCount();
           window.dispatchEvent(new CustomEvent('appointment-status-changed'));
         }
@@ -547,6 +547,7 @@ export class NotificationCenter {
     dropdown.querySelector('#btn-enable-push-now')?.addEventListener('click', async (e) => {
       e.stopPropagation();
       const btn = e.currentTarget;
+      const prevHtml = btn.innerHTML;
       try {
         btn.disabled = true;
         btn.textContent = 'Activando...';
@@ -555,7 +556,7 @@ export class NotificationCenter {
         await this.renderDropdownContent();
       } catch (err) {
         btn.disabled = false;
-        btn.textContent = 'Activar Alertas';
+        btn.innerHTML = prevHtml;
         Toast.error(err.message || 'No se pudo activar Web Push.');
       }
     });
@@ -564,6 +565,7 @@ export class NotificationCenter {
     dropdown.querySelector('#btn-test-push-now')?.addEventListener('click', async (e) => {
       e.stopPropagation();
       const btn = e.currentTarget;
+      const prevHtml = btn.innerHTML;
       try {
         btn.disabled = true;
         btn.textContent = 'Despachando...';
@@ -572,7 +574,7 @@ export class NotificationCenter {
         setTimeout(() => this.renderDropdownContent(), 1000);
       } catch (err) {
         btn.disabled = false;
-        btn.textContent = 'Probar';
+        btn.innerHTML = prevHtml;
         Toast.error(err.message || 'Error al enviar prueba push.');
       }
     });

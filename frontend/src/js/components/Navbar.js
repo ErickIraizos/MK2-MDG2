@@ -426,29 +426,44 @@ export class Navbar {
         });
       });
 
-      // Cerrar al hacer clic fuera del menú
-      document.addEventListener('click', (e) => {
-        const clickedInsideTrigger = triggers.some(t => t.contains(e.target));
-        if (!clickedInsideTrigger && !dropdown.contains(e.target)) {
-          dropdown.style.display = 'none';
-          triggers.forEach(t => {
+      // Cerrar al hacer clic fuera o presionar Escape (evita acumular listeners globales en re-renders)
+      const menuKey = `_${dropdownId}`;
+      if (Navbar[`_docClick${menuKey}`]) {
+        document.removeEventListener('click', Navbar[`_docClick${menuKey}`]);
+      }
+      if (Navbar[`_docKey${menuKey}`]) {
+        document.removeEventListener('keydown', Navbar[`_docKey${menuKey}`]);
+      }
+
+      Navbar[`_docClick${menuKey}`] = (e) => {
+        const currentTriggers = ids.map(id => document.getElementById(id)).filter(Boolean);
+        const currentDropdown = document.getElementById(dropdownId);
+        if (!currentDropdown) return;
+        const clickedInsideTrigger = currentTriggers.some(t => t.contains(e.target));
+        if (!clickedInsideTrigger && !currentDropdown.contains(e.target)) {
+          currentDropdown.style.display = 'none';
+          currentTriggers.forEach(t => {
             t.setAttribute('aria-expanded', 'false');
             t.classList.remove('menu-open');
           });
         }
-      });
+      };
 
-      // Cerrar con Escape
-      document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape' && dropdown.style.display === 'block') {
-          dropdown.style.display = 'none';
-          triggers.forEach(t => {
+      Navbar[`_docKey${menuKey}`] = (e) => {
+        const currentDropdown = document.getElementById(dropdownId);
+        if (e.key === 'Escape' && currentDropdown && currentDropdown.style.display === 'block') {
+          currentDropdown.style.display = 'none';
+          const currentTriggers = ids.map(id => document.getElementById(id)).filter(Boolean);
+          currentTriggers.forEach(t => {
             t.setAttribute('aria-expanded', 'false');
             t.classList.remove('menu-open');
             t.focus();
           });
         }
-      });
+      };
+
+      document.addEventListener('click', Navbar[`_docClick${menuKey}`]);
+      document.addEventListener('keydown', Navbar[`_docKey${menuKey}`]);
     };
 
     setupMenuDropdown('btn-tutor-menu', 'tutor-dropdown-menu');
@@ -473,12 +488,14 @@ export class Navbar {
       });
     }
 
-    // Instalación PWA
+    // Instalación PWA (mostrar solo si es instalable o ya existe evento diferido)
     const installBtn = document.getElementById('btn-install-pwa');
     if (installBtn) {
       const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
-      if (!isStandalone) {
+      if (!isStandalone && window.deferredPrompt) {
         installBtn.style.display = 'inline-flex';
+      } else {
+        installBtn.style.display = 'none';
       }
 
       installBtn.addEventListener('click', async () => {
@@ -506,7 +523,7 @@ export class Navbar {
       if (navigator.onLine) {
         badgeText.textContent = 'En línea';
         pulseDot.className = 'pulse-indicator-green';
-        if (badge) badge.title = 'Sistema en línea · Base de Datos Sincronizada (SQLite WAL)';
+        if (badge) badge.title = 'Sistema en línea · Base de Datos Sincronizada';
       } else {
         badgeText.textContent = 'Sin conexión';
         pulseDot.className = 'pulse-indicator-amber';
@@ -514,6 +531,14 @@ export class Navbar {
       }
     };
 
+    if (Navbar._onlineHandler) {
+      window.removeEventListener('online', Navbar._onlineHandler);
+    }
+    if (Navbar._offlineHandler) {
+      window.removeEventListener('offline', Navbar._offlineHandler);
+    }
+    Navbar._onlineHandler = updateNetworkBadge;
+    Navbar._offlineHandler = updateNetworkBadge;
     window.addEventListener('online', updateNetworkBadge);
     window.addEventListener('offline', updateNetworkBadge);
 

@@ -1714,6 +1714,7 @@ export class ClinicalRecordsView {
 
     const isFamilyType = r.tipo_informe === 'REPORTE_FAMILIAR_AVANCE';
     const isSigned = r.estado === 'FIRMADO' || !!r.ruta_archivo_firmado;
+    const isAdmin = store.getState().user?.rol === 'ADMIN';
     const bCount = Array.isArray(r.baterias_administradas) ? r.baterias_administradas.length : 0;
 
     return `
@@ -1837,15 +1838,17 @@ export class ClinicalRecordsView {
             `}
           </div>
 
-          <button 
-            type="button" 
-            class="soft-btn soft-btn-sm soft-btn-lvl-1-muted btn-delete-report" 
-            data-report-id="${r.id}"
-            title="Eliminar informe"
-            style="color: var(--soft-rose, #E11D48);"
-          >
-            ${Icons.trash(13)}
-          </button>
+          ${isAdmin ? `
+            <button 
+              type="button" 
+              class="soft-btn soft-btn-sm soft-btn-lvl-1-muted btn-delete-report" 
+              data-report-id="${r.id}"
+              title="Eliminar informe"
+              style="color: var(--soft-rose, #E11D48);"
+            >
+              ${Icons.trash(13)}
+            </button>
+          ` : ''}
         </div>
       </div>
     `;
@@ -1863,13 +1866,8 @@ export class ClinicalRecordsView {
     const tutor = h.tutor_principal || {};
 
     let isAdult = false;
-    if (h.paciente_fecha_nacimiento) {
-      const birth = new Date(h.paciente_fecha_nacimiento);
-      const now = new Date();
-      let years = now.getFullYear() - birth.getFullYear();
-      const m = now.getMonth() - birth.getMonth();
-      if (m < 0 || (m === 0 && now.getDate() < birth.getDate())) years--;
-      if (years >= 18) isAdult = true;
+    if (h.paciente_fecha_nacimiento && this._getAgeYears(h.paciente_fecha_nacimiento) >= 18) {
+      isAdult = true;
     }
     if (tutor.parentesco === 'TITULAR_PACIENTE') isAdult = true;
 
@@ -2389,9 +2387,9 @@ La presente acta legal acredita el pleno conocimiento y consentimiento informado
         : (this.currentHistory?.terapeuta_nombres 
             ? `Lic. ${this.currentHistory.terapeuta_nombres} ${this.currentHistory.terapeuta_apellidos}` 
             : (loggedUser?.rol === 'TERAPEUTA' ? loggedUser.nombre_completo : 'Especialista a Cargo'));
-      const therapistRole = c.especialidad_nombre || this.currentHistory?.especialidad_nombre || 'Especialista en Psicología';
-      const therapistMat = (c.terapeuta_matricula || this.currentHistory?.terapeuta_matricula) 
-        ? ` · Mat. CPB: ${c.terapeuta_matricula || this.currentHistory.terapeuta_matricula}` 
+      const therapistRole = c.terapeuta_especialidad || c.especialidad_nombre || this.currentHistory?.especialidad_nombre || 'Especialista en Psicología';
+      const therapistMat = (c.terapeuta_registro || c.terapeuta_matricula || this.currentHistory?.terapeuta_matricula) 
+        ? ` · Mat. CPB: ${c.terapeuta_registro || c.terapeuta_matricula || this.currentHistory.terapeuta_matricula}` 
         : '';
 
       modalContainer.innerHTML = `
@@ -2620,13 +2618,8 @@ La presente acta legal acredita el pleno conocimiento y consentimiento informado
     const today = getBoliviaTodayDateString();
 
     let isAdult = false;
-    if (h.paciente_fecha_nacimiento) {
-      const birth = new Date(h.paciente_fecha_nacimiento);
-      const now = new Date();
-      let years = now.getFullYear() - birth.getFullYear();
-      const m = now.getMonth() - birth.getMonth();
-      if (m < 0 || (m === 0 && now.getDate() < birth.getDate())) years--;
-      if (years >= 18) isAdult = true;
+    if (h.paciente_fecha_nacimiento && this._getAgeYears(h.paciente_fecha_nacimiento) >= 18) {
+      isAdult = true;
     }
     if (h.tutor_principal && h.tutor_principal.parentesco === 'TITULAR_PACIENTE') isAdult = true;
 
@@ -2800,6 +2793,7 @@ La presente acta legal acredita el pleno conocimiento y consentimiento informado
           conclusiones_cualitativas: formData.get('conclusiones_cualitativas'),
           recomendaciones_familia: formData.get('recomendaciones_familia'),
           recomendaciones_colegio: formData.get('recomendaciones_colegio'),
+          fecha_emision: formData.get('fecha_emision') || null,
           entregable_familiar: formData.get('entregable_familiar') === '1'
         };
 
@@ -2991,9 +2985,9 @@ La presente acta legal acredita el pleno conocimiento y consentimiento informado
             body: formData
           });
 
-          const data = await response.json();
+          const data = await response.json().catch(() => ({}));
           if (!response.ok) {
-            throw new Error(data.message || 'Error al subir informe firmado');
+            throw new Error(data?.error?.message || data?.message || 'Error al subir informe firmado');
           }
 
           Toast.success('¡Informe firmado adjuntado con éxito al expediente!');
@@ -3089,13 +3083,8 @@ La presente acta legal acredita el pleno conocimiento y consentimiento informado
     const today = getBoliviaTodayDateString();
 
     let isAdult = false;
-    if (h.paciente_fecha_nacimiento) {
-      const birth = new Date(h.paciente_fecha_nacimiento);
-      const now = new Date();
-      let years = now.getFullYear() - birth.getFullYear();
-      const m = now.getMonth() - birth.getMonth();
-      if (m < 0 || (m === 0 && now.getDate() < birth.getDate())) years--;
-      if (years >= 18) isAdult = true;
+    if (h.paciente_fecha_nacimiento && this._getAgeYears(h.paciente_fecha_nacimiento) >= 18) {
+      isAdult = true;
     }
     if (h.tutor_principal && h.tutor_principal.parentesco === 'TITULAR_PACIENTE') isAdult = true;
 
@@ -4704,6 +4693,14 @@ La presente acta legal acredita el pleno conocimiento y consentimiento informado
         payload.pacienteId = this.currentHistory.paciente_id;
         payload.numeroSesion = Number(payload.numeroSesion);
         payload.asistidoPorIa = document.getElementById('input-rough-notes')?.value?.trim() ? true : false;
+        const rawDiag = String(payload.diagnosticoCodigo || '').trim();
+        const diagMatch = rawDiag.match(/^([^\s(]+)\s*\(([^)]+)\)$/);
+        if (diagMatch) {
+          payload.diagnosticoCodigo = diagMatch[1];
+          payload.diagnosticoGlosa = diagMatch[2].trim();
+        } else if (rawDiag) {
+          payload.diagnosticoGlosa = payload.diagnosticoGlosa || rawDiag;
+        }
 
         try {
           const res = await apiClient.post(`/clinical-records/${this.currentHistory.id}/soap`, payload);
@@ -5324,11 +5321,11 @@ La presente acta legal acredita el pleno conocimiento y consentimiento informado
               let badgeColor = '#16a34a';
               let badgeText = 'Fluido y Autónomo';
 
-              if (item.nivel_respuesta === 'CON_DIFICULTAD') {
+              if (item.nivel_respuesta === 'DIFICIL' || item.nivel_respuesta === 'CON_DIFICULTAD') {
                 badgeBg = 'rgba(217, 119, 6, 0.12)';
                 badgeColor = '#d97706';
                 badgeText = 'Con Dificultad / Resistencia';
-              } else if (item.nivel_respuesta === 'NECESITO_APOYO') {
+              } else if (item.nivel_respuesta === 'CON_APOYO' || item.nivel_respuesta === 'NECESITO_APOYO') {
                 badgeBg = 'rgba(233, 118, 105, 0.15)';
                 badgeColor = 'var(--brand-coral)';
                 badgeText = 'Requirió Apoyo Permanente';
@@ -5544,7 +5541,7 @@ La presente acta legal acredita el pleno conocimiento y consentimiento informado
 
               <div style="margin-bottom: 1.25rem;">
                 <label style="display: block; font-size: 0.82rem; font-weight: 700; color: var(--brand-navy); margin-bottom: 0.35rem;">
-                  Seleccionar Archivo (PDF o Imagen - Máx. 15MB) *
+                  Seleccionar Archivo (PDF o Imagen - Máx. 10MB) *
                 </label>
                 <input type="file" id="input-doc-file" name="file" required accept=".pdf,image/png,image/jpeg,image/webp" style="width: 100%; padding: 0.5rem; border: 1px dashed var(--brand-purple-deep); border-radius: var(--radius-sm); font-size: 0.85rem; background: var(--brand-light-bg); cursor: pointer;" />
               </div>
@@ -6755,9 +6752,30 @@ La presente acta legal acredita el pleno conocimiento y consentimiento informado
     });
   }
 
+  _parseLocalDate(dateString) {
+    if (!dateString) return null;
+    if (/^\d{4}-\d{2}-\d{2}/.test(dateString)) {
+      const [y, m, d] = dateString.slice(0, 10).split('-').map(Number);
+      return new Date(y, m - 1, d);
+    }
+    const parsed = new Date(dateString);
+    return isNaN(parsed.getTime()) ? null : parsed;
+  }
+
+  _getAgeYears(birthDate) {
+    const birth = this._parseLocalDate(birthDate);
+    if (!birth) return 0;
+    const now = new Date();
+    let years = now.getFullYear() - birth.getFullYear();
+    const months = now.getMonth() - birth.getMonth();
+    if (months < 0 || (months === 0 && now.getDate() < birth.getDate())) years--;
+    return years;
+  }
+
   calculateAge(birthDate) {
     if (!birthDate) return 'N/D';
-    const birth = new Date(birthDate);
+    const birth = this._parseLocalDate(birthDate);
+    if (!birth) return 'N/D';
     const now = new Date();
     let years = now.getFullYear() - birth.getFullYear();
     let months = now.getMonth() - birth.getMonth();

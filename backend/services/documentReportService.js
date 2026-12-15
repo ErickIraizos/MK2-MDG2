@@ -127,7 +127,8 @@ export class DocumentReportService {
       recomendaciones_colegio: finalRecomColegio,
       recomendaciones_familia: finalRecomFamilia,
       entregable_familiar: entregable_familiar ? 1 : 0,
-      estado: estado || 'EMITIDO'
+      estado: estado || 'EMITIDO',
+      fecha_emision: data.fecha_emision || null
     });
 
     // 2. Compilar el archivo .docx automáticamente con diseño editorial
@@ -301,9 +302,12 @@ export class DocumentReportService {
 
   async getSignedDocument(id, currentUser = null) {
     const report = await this.getReportById(id, currentUser);
-    const objectKey = extractStorageKey(report.ruta_archivo_firmado, 'reports', PRIVATE_BUCKET);
+    let objectKey = extractStorageKey(report.ruta_archivo_firmado, 'reports', PRIVATE_BUCKET);
+    if (!objectKey && report.estado === 'FIRMADO' && report.ruta_docx) {
+      objectKey = extractStorageKey(report.ruta_docx, 'reports', PRIVATE_BUCKET);
+    }
     if (!objectKey) {
-      throw new AppError('No se encontró el documento firmado escaneado en el almacenamiento', 404, 'NOT_FOUND');
+      throw new AppError('No se encontró el documento firmado en el almacenamiento', 404, 'NOT_FOUND');
     }
     return {
       objectKey,

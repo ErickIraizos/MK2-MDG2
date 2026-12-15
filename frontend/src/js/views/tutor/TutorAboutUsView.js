@@ -223,8 +223,8 @@ export class TutorAboutUsView {
     if (this.therapists.length === 0) {
       return `
         <div class="empty-state-card" style="grid-column: 1 / -1; padding: 2.5rem 1.5rem; text-align: center;">
-          <h4 style="color: var(--soft-text-title); font-weight: 800; margin-bottom: 0.5rem;">Cargando directorio de profesionales...</h4>
-          <p style="color: var(--soft-text-muted); font-size: 0.88rem; margin: 0;">Obteniendo información del equipo clínico.</p>
+          <h4 style="color: var(--soft-text-title); font-weight: 800; margin-bottom: 0.5rem;">Sin especialistas registrados por el momento</h4>
+          <p style="color: var(--soft-text-muted); font-size: 0.88rem; margin: 0;">El directorio clínico se actualizará pronto.</p>
         </div>
       `;
     }
@@ -243,7 +243,7 @@ export class TutorAboutUsView {
       let turnoText = 'Lunes a Viernes';
       if (t.turnos_atencion === 'MAÑANA') turnoText = 'Turno Mañana: 08:30 a 12:30';
       else if (t.turnos_atencion === 'TARDE') turnoText = 'Turno Tarde: 14:30 a 18:30';
-      else if (t.turnos_atencion === 'COMPLETO') turnoText = 'Turno Completo Mañana y Tarde';
+      else if (t.turnos_atencion === 'COMPLETO' || t.turnos_atencion === 'MAÑANA_TARDE') turnoText = 'Turno Completo Mañana y Tarde';
 
       return `
         <div class="soft-room-card" style="padding: 1.5rem 1.55rem; display: flex; flex-direction: column; justify-content: space-between; border-radius: 18px; border: 1px solid var(--soft-border-card, #EDE8F5); background: #FFFFFF; box-shadow: 0 4px 18px rgba(88, 66, 148, 0.05); transition: transform 0.2s ease, box-shadow 0.2s ease;">
@@ -327,7 +327,6 @@ export class TutorAboutUsView {
   escapeHtml(str) {
     if (!str) return '';
     return String(str)
-      .replace(/[()]/g, '')
       .replace(/&/g, '&amp;')
       .replace(/</g, '&lt;')
       .replace(/>/g, '&gt;')

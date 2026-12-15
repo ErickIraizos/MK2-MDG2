@@ -15,7 +15,6 @@ export class ProfileView {
   escapeHtml(str) {
     if (!str && str !== 0) return '';
     return String(str)
-      .replace(/[()]/g, '')
       .replace(/&/g, '&amp;')
       .replace(/</g, '&lt;')
       .replace(/>/g, '&gt;')
@@ -686,8 +685,8 @@ export class ProfileView {
                   </div>
 
                   <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; padding-top: 0.1rem;">
-                    <span style="color: var(--soft-text-overline); font-weight: 600;">Persistencia Local:</span>
-                    <span class="soft-badge soft-badge-mint">SQLite WAL Habilitado</span>
+                    <span style="color: var(--soft-text-overline); font-weight: 600;">Sincronización Segura:</span>
+                    <span class="soft-badge soft-badge-mint">Base Sincronizada · Activa</span>
                   </div>
                 </div>
 

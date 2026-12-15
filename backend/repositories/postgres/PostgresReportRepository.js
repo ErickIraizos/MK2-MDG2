@@ -25,8 +25,8 @@ export class PostgresReportRepository extends IReportRepository {
          fecha_emision,
          created_at,
          updated_at
-       ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
-       RETURNING id`,
+        ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, COALESCE($18::timestamptz, CURRENT_TIMESTAMP), CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+        RETURNING id`,
       [
         data.paciente_id,
         data.historia_id,
@@ -46,7 +46,8 @@ export class PostgresReportRepository extends IReportRepository {
         data.recomendaciones_familia || null,
         data.ruta_docx || null,
         data.entregable_familiar ? 1 : 0,
-        data.estado || 'EMITIDO'
+        data.estado || 'EMITIDO',
+        data.fecha_emision || null
       ]
     );
 

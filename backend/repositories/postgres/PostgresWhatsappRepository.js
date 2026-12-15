@@ -52,7 +52,9 @@ export class PostgresWhatsappRepository {
        FROM terapeutas t
        LEFT JOIN whatsapp_sesiones ws ON t.id = ws.terapeuta_id
        LEFT JOIN usuarios u ON t.usuario_id = u.id
-       WHERE t.id = $1 OR t.usuario_id = $1`,
+       WHERE t.id = $1 OR t.usuario_id = $1
+       ORDER BY (CASE WHEN t.usuario_id = $1 THEN 0 ELSE 1 END), t.id ASC
+       LIMIT 1`,
       [id]
     );
     return rows[0] || null;

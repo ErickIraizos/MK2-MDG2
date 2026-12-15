@@ -878,7 +878,7 @@ class WhatsAppManager {
                       console.log(`[WhatsAppManager] Mensaje final entregado a ${targetChatId}`);
                     } else {
                       // Disparar auto-recuperación de la sesión en segundo plano
-                      this.initSession(id).catch(() => {});
+                      this.initializeSession(id).catch(() => {});
                       throw new AppError(
                         'El navegador de WhatsApp se estaba sincronizando en segundo plano. La sesión se ha re-estabilizado automáticamente; por favor confirme el envío en 3 segundos.',
                         409
@@ -888,7 +888,7 @@ class WhatsAppManager {
                 }
               }
             } else {
-              this.initSession(id).catch(() => {});
+              this.initializeSession(id).catch(() => {});
               throw new AppError(
                 'El navegador de WhatsApp se estaba sincronizando en segundo plano. La sesión se ha re-estabilizado automáticamente; por favor confirme el envío en 3 segundos.',
                 409
@@ -1184,7 +1184,7 @@ Por favor responda a este mensaje con:
           await webPushService.sendNotificationToUser(cita.terapeuta_usuario_id, {
             title: 'Asistencia Confirmada',
             body: notifMsg,
-            icon: '/icons/icon-192x192.png',
+            icon: '/icons/icon-192.png',
             url: '#/appointments',
             data: { citaId: cita.id, tipo: 'CITA_CONFIRMADA' }
           });
@@ -1245,7 +1245,7 @@ Confirmado, los estaremos esperando puntualmente con 5 minutos de anticipación.
           await webPushService.sendNotificationToUser(cita.terapeuta_usuario_id, {
             title: 'Solicitud de Reprogramación',
             body: notifMsg,
-            icon: '/icons/icon-192x192.png',
+            icon: '/icons/icon-192.png',
             url: '#/appointments',
             data: { citaId: cita.id, tipo: 'CITA_REPROGRAMADA' }
           });

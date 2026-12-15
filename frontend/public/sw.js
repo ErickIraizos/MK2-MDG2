@@ -116,8 +116,8 @@ self.addEventListener('push', (event) => {
     title: 'PSI Aprende - Notificación',
     body: 'Tiene un nuevo aviso clínico o recordatorio de sesión.',
     url: '#/appointments',
-    icon: '/icons/icon-192x192.png',
-    badge: '/icons/icon-192x192.png'
+    icon: '/icons/icon-192.png',
+    badge: '/icons/icon-192.png'
   };
 
   if (event.data) {
@@ -139,8 +139,8 @@ self.addEventListener('push', (event) => {
 
   const options = {
     body: data.body,
-    icon: data.icon || '/icons/icon-192x192.png',
-    badge: data.badge || '/icons/icon-192x192.png',
+    icon: data.icon || '/icons/icon-192.png',
+    badge: data.badge || '/icons/icon-192.png',
     vibrate: [150, 60, 150],
     tag: `psi-notif-${data.data?.citaId || Date.now()}`,
     renotify: true,

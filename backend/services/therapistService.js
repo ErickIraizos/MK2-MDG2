@@ -43,6 +43,12 @@ export class TherapistService {
     const existing = await this.getTherapistById(id);
     const updated = await this.therapistRepo.update(id, data);
 
+    if (data.foto_url !== undefined && existing.usuario_id) {
+      try {
+        await this.userRepo.update(existing.usuario_id, { foto_url: data.foto_url });
+      } catch (e) {}
+    }
+
     await this.userRepo.logAudit(
       userId,
       'THERAPIST_UPDATED',

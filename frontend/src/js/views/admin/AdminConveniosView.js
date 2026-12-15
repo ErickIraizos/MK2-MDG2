@@ -529,7 +529,7 @@ export class AdminConveniosView {
                   id="form-nombre"
                   class="soft-input" 
                   placeholder="Ej: Colegio Alemán Federico Froebel" 
-                  value="${itemToEdit?.nombre_institucion || ''}"
+                  value="${escapeHtml(itemToEdit?.nombre_institucion || '')}"
                   required 
                   style="width: 100%;"
                 />
@@ -563,7 +563,7 @@ export class AdminConveniosView {
                   rows="3" 
                   placeholder="Explique en qué consiste el acuerdo: articulación escolar, reuniones de seguimiento, interconsulta neurológica..."
                   required
-                >${itemToEdit?.descripcion_convenio || ''}</textarea>
+                >${escapeHtml(itemToEdit?.descripcion_convenio || '')}</textarea>
               </div>
 
               <!-- Beneficio para Familias -->
@@ -579,7 +579,7 @@ export class AdminConveniosView {
                   rows="2" 
                   placeholder="Ej: 15% de descuento en evaluaciones integrales y turnos preferenciales en 48h..."
                   style="background: #FFFFFF;"
-                >${itemToEdit?.beneficio_familias || ''}</textarea>
+                >${escapeHtml(itemToEdit?.beneficio_familias || '')}</textarea>
               </div>
 
               <!-- Teléfono y Correo Electrónico -->
@@ -592,7 +592,7 @@ export class AdminConveniosView {
                     id="form-telefono"
                     class="soft-input" 
                     placeholder="Ej: +591 76912345" 
-                    value="${itemToEdit?.telefono_contacto || ''}"
+                    value="${escapeHtml(itemToEdit?.telefono_contacto || '')}"
                     style="width: 100%;"
                   />
                 </div>
@@ -605,7 +605,7 @@ export class AdminConveniosView {
                     id="form-email"
                     class="soft-input" 
                     placeholder="contacto@institucion.edu.bo" 
-                    value="${itemToEdit?.email_contacto || ''}"
+                    value="${escapeHtml(itemToEdit?.email_contacto || '')}"
                     style="width: 100%;"
                   />
                 </div>
@@ -621,7 +621,7 @@ export class AdminConveniosView {
                     id="form-direccion"
                     class="soft-input" 
                     placeholder="Av. América Oeste N° 850" 
-                    value="${itemToEdit?.direccion || ''}"
+                    value="${escapeHtml(itemToEdit?.direccion || '')}"
                     style="width: 100%;"
                   />
                 </div>
@@ -634,7 +634,7 @@ export class AdminConveniosView {
                     id="form-web"
                     class="soft-input" 
                     placeholder="https://institucion.com" 
-                    value="${itemToEdit?.sitio_web || ''}"
+                    value="${escapeHtml(itemToEdit?.sitio_web || '')}"
                     style="width: 100%;"
                   />
                 </div>
@@ -649,7 +649,7 @@ export class AdminConveniosView {
                   <div id="modal-img-preview-box" style="width: 72px; height: 72px; border-radius: 12px; overflow: hidden; background: #FFFFFF; border: 1px solid rgba(123, 102, 181, 0.18); display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
                     <img 
                       id="modal-img-preview" 
-                      src="${itemToEdit?.imagen_url || ''}" 
+                      src="${escapeHtml(itemToEdit?.imagen_url || '')}" 
                       alt="Vista previa" 
                       style="width: 100%; height: 100%; object-fit: cover; display: ${itemToEdit?.imagen_url ? 'block' : 'none'};" 
                     />
@@ -684,7 +684,7 @@ export class AdminConveniosView {
                         id="form-imagen-url" 
                         class="soft-input" 
                         placeholder="O pega una URL directa de imagen: https://... o /uploads/..." 
-                        value="${itemToEdit?.imagen_url || ''}"
+                        value="${escapeHtml(itemToEdit?.imagen_url || '')}"
                         style="font-size: 0.8rem; padding: 0.45rem 0.75rem; width: 100%;"
                       />
                     </div>

@@ -526,7 +526,7 @@ export class FloatingAiBot {
     } else if (data.enlace_sugerido && !data.es_triaje) {
       extraHtml += `
         <div style="margin-top: 10px;">
-          <button type="button" class="triage-btn-link" data-nav="#${data.enlace_sugerido}">
+          <button type="button" class="triage-btn-link" data-nav="${data.enlace_sugerido.startsWith('#') ? data.enlace_sugerido : `#${data.enlace_sugerido}`}">
             ${Icons.externalLink(13, '#FFFFFF')}
             <span>Ir a la sección recomendada</span>
           </button>

@@ -76,6 +76,36 @@ export class ConsentService {
       if (!finalTutorId && !isAdult) {
         throw new AppError('El paciente menor de edad no tiene un tutor legal registrado para asociar el consentimiento', 400, 'TUTOR_REQUIRED');
       }
+
+      // consentimientos_informados.tutor_id es NOT NULL en BD; crear/vincular ficha titular para adulto autónomo si no existe
+      if (!finalTutorId && isAdult && this.tutorRepo) {
+        const cleanCi = String(firmado_por_ci || patient.ci || '').trim();
+        const signerParts = String(firmado_por_nombre || `${patient.nombres} ${patient.apellidos}`).trim().split(/\s+/);
+        const tutNombres = signerParts[0] || patient.nombres;
+        const tutApellidos = signerParts.slice(1).join(' ') || patient.apellidos;
+        const placeholderEmail = `titular.pac${paciente_id}@psi-aprende.local`;
+
+        let existingHolder = null;
+        if (typeof this.tutorRepo.findByEmail === 'function') {
+          existingHolder = await this.tutorRepo.findByEmail(placeholderEmail).catch(() => null);
+        }
+
+        const holder = existingHolder || await this.tutorRepo.create({
+          nombres: tutNombres,
+          apellidos: tutApellidos,
+          ci: cleanCi || null,
+          email: placeholderEmail,
+          whatsapp: '+591 70000000',
+          parentesco: 'TITULAR_PACIENTE',
+          activo: 1
+        });
+        if (holder && holder.id) {
+          finalTutorId = holder.id;
+          if (typeof this.patientRepo.linkTutor === 'function') {
+            await this.patientRepo.linkTutor(paciente_id, holder.id, 'TITULAR_PACIENTE', 1).catch(() => {});
+          }
+        }
+      }
     }
 
     const payload = {

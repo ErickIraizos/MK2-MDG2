@@ -31,7 +31,7 @@ export class TutorDocumentsView {
 
   async render() {
     const user = store.getState().user;
-    if (!user || user.rol !== 'TUTOR') {
+    if (!user || !['TUTOR', 'ADMIN', 'RECEPCION'].includes(user.rol)) {
       window.location.hash = '#/login';
       return;
     }
@@ -40,9 +40,12 @@ export class TutorDocumentsView {
     this._renderLoadingSkeleton();
 
     try {
-      // 1. Obtener los hijos tutelados
-      const fpRes = await apiClient.get('/clinical-records/portal/family-plans').catch(() => ({ success: false, data: [] }));
-      const familyPlans = fpRes?.data || [];
+      // 1. Obtener los hijos tutelados (si es TUTOR) o expediente preview
+      let familyPlans = [];
+      if (user.rol === 'TUTOR') {
+        const fpRes = await apiClient.get('/clinical-records/portal/family-plans').catch(() => ({ success: false, data: [] }));
+        familyPlans = fpRes?.data || [];
+      }
       this.children = familyPlans.map(item => item.paciente);
 
       if (!this.selectedChildId && this.children.length > 0) {
@@ -859,9 +862,15 @@ export class TutorDocumentsView {
     const user = store.getState().user || {};
     let isAdult = false;
     if (activeChild.fecha_nacimiento) {
-      const birth = new Date(activeChild.fecha_nacimiento);
-      const diffYears = (new Date().getTime() - birth.getTime()) / (1000 * 60 * 60 * 24 * 365.25);
-      if (diffYears >= 18) isAdult = true;
+      const dobStr = String(activeChild.fecha_nacimiento).slice(0, 10);
+      if (/^\d{4}-\d{2}-\d{2}$/.test(dobStr)) {
+        const [y, m, d] = dobStr.split('-').map(Number);
+        const now = new Date();
+        let years = now.getFullYear() - y;
+        const mDiff = (now.getMonth() + 1) - m;
+        if (mDiff < 0 || (mDiff === 0 && now.getDate() < d)) years--;
+        if (years >= 18) isAdult = true;
+      }
     }
     if (activeChild.parentesco === 'TITULAR_PACIENTE') isAdult = true;
 
@@ -1229,10 +1238,14 @@ La presente firma manuscrita estampada digitalmente en pantalla táctil o suscri
             <!-- Espacio limpio para estampar sello físico real del centro -->
           </div>
           <div style="border-top: 1.5px solid #27345F; padding-top: 4px; font-weight: bold; font-size: 8.5pt; color: #27345F;">
-            ${child?.terapeuta_nombres ? `Lic. ${this._escapeHtml(child.terapeuta_nombres)} ${this._escapeHtml(child.terapeuta_apellidos)}` : 'Especialista a Cargo'}
+            ${(() => {
+              const tNombres = child?.terapeuta_asignado?.nombres || child?.terapeuta_nombres;
+              const tApellidos = child?.terapeuta_asignado?.apellidos || child?.terapeuta_apellidos;
+              return tNombres ? `Lic. ${this._escapeHtml(tNombres)} ${this._escapeHtml(tApellidos || '')}` : 'Especialista a Cargo';
+            })()}
           </div>
           <div style="font-size: 7.5pt; color: #64748B; margin-top: 3px; line-height: 1.35;">
-            ${this._escapeHtml(child?.especialidad_nombre || 'Especialista en Psicología')}<br/>
+            ${this._escapeHtml(child?.terapeuta_asignado?.especialidad_nombre || child?.especialidad_nombre || 'Especialista en Psicología')}<br/>
             Centro PSI Aprende · Sede Cochabamba
           </div>
         </div>
@@ -1270,7 +1283,7 @@ La presente firma manuscrita estampada digitalmente en pantalla táctil o suscri
                     Certificado Oficial de Consentimiento Informado
                   </h3>
                   <div style="font-size: 0.78rem; color: var(--soft-text-body); margin-top: 0.12rem;">
-                    Expediente: <strong>${c.paciente_codigo || ''}</strong> · ${c.paciente_nombres || ''} ${c.paciente_apellidos || ''}
+                    Expediente: <strong>${this._escapeHtml(c.paciente_codigo || '')}</strong> · ${this._escapeHtml(c.paciente_nombres || '')} ${this._escapeHtml(c.paciente_apellidos || '')}
                   </div>
                 </div>
               </div>
@@ -1299,14 +1312,14 @@ La presente firma manuscrita estampada digitalmente en pantalla táctil o suscri
 
               <!-- DATOS LEGALES -->
               <div style="background: var(--soft-lavender-surface); border: 1px solid var(--soft-border-card-inner); border-radius: 10px; padding: 0.75rem 1rem; margin-bottom: 1rem; display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; font-size: 0.78rem;">
-                <div><strong>Menor o Paciente:</strong> ${c.paciente_nombres || ''} ${c.paciente_apellidos || ''}</div>
-                <div><strong>Cédula Menor:</strong> ${c.paciente_ci || 'No registrado'}</div>
+                <div><strong>Menor o Paciente:</strong> ${this._escapeHtml(c.paciente_nombres || '')} ${this._escapeHtml(c.paciente_apellidos || '')}</div>
+                <div><strong>Cédula Menor:</strong> ${this._escapeHtml(c.paciente_ci || 'No registrado')}</div>
                 <div><strong>Tutor Firmante:</strong> ${this._escapeHtml(c.firmado_por_nombre)}</div>
                 <div><strong>Cédula Firmante:</strong> ${this._escapeHtml(c.firmado_por_ci)}</div>
                 <div><strong>Parentesco:</strong> ${this._escapeHtml(c.parentesco)}</div>
-                <div><strong>Fecha y Hora:</strong> ${c.fecha_firma ? c.fecha_firma.replace('T', ' ').substring(0, 19) : ''}</div>
-                <div><strong>IP de Registro:</strong> ${c.ip_registro || '127.0.0.1'}</div>
-                <div><strong>Estado de Validez:</strong> <span style="color: var(--soft-emerald-dark); font-weight: 700;">${c.estado}</span></div>
+                <div><strong>Fecha y Hora:</strong> ${c.fecha_firma ? this._escapeHtml(c.fecha_firma.replace('T', ' ').substring(0, 19)) : ''}</div>
+                <div><strong>IP de Registro:</strong> ${this._escapeHtml(c.ip_registro || '127.0.0.1')}</div>
+                <div><strong>Estado de Validez:</strong> <span style="color: var(--soft-emerald-dark); font-weight: 700;">${this._escapeHtml(c.estado)}</span></div>
               </div>
 
               <!-- TEXTO DE CLÁUSULAS -->
@@ -1581,8 +1594,6 @@ La presente firma manuscrita estampada digitalmente en pantalla táctil o suscri
           div, table, section {
             page-break-inside: avoid;
             break-inside: avoid;
-          }
-        </style>
           }
         </style>
       </head>

@@ -471,8 +471,8 @@ export class BatteryInventoryView {
                     </td>
 
                     <td style="padding: 1rem 1.25rem; font-size: 0.82rem;">
-                      <div>Salida: <strong>${this.formatDateTime(loan.fecha_salida || loan.fecha_prestamo)}</strong></div>
-                      <div style="color: var(--text-secondary); margin-top: 0.15rem;">Retorno estimado: ${this.formatDateTime(loan.fecha_retorno_esperada || loan.fecha_devolucion_esperada)}</div>
+                      <div>Salida: <strong>${this.formatDateTime(loan.fecha_retiro || loan.fecha_salida || loan.fecha_prestamo)}</strong></div>
+                      <div style="color: var(--text-secondary); margin-top: 0.15rem;">Retorno estimado: ${this.formatDateTime(loan.fecha_devolucion_estimada || loan.fecha_retorno_esperada || loan.fecha_devolucion_esperada)}</div>
                     </td>
 
                     <td style="padding: 1rem 1.25rem;">
@@ -489,9 +489,10 @@ export class BatteryInventoryView {
 
                     <td style="padding: 1rem 1.25rem; font-size: 0.82rem;">
                       ${isDevuelto ? `
-                        <span style="font-weight: 700; color: ${(loan.estado_devolucion || loan.condicion_devolucion) === 'EXCELENTE' ? 'var(--soft-emerald-dark)' : '#B45309'};">
+                        <span style="font-weight: 700; color: var(--soft-emerald-dark);">
                           ${this.escapeHtml(loan.estado_devolucion || loan.condicion_devolucion || 'VERIFICADO')}
                         </span>
+                        ${loan.observaciones_recepcion ? `<div style="font-size: 0.74rem; color: var(--text-secondary); margin-top: 0.1rem;">${this.escapeHtml(loan.observaciones_recepcion)}</div>` : ''}
                         <div style="font-size: 0.74rem; color: var(--text-secondary); margin-top: 0.15rem;">
                           Recep: ${this.escapeHtml(loan.registrado_por_nombre || 'Recepción')}
                         </div>
@@ -719,8 +720,7 @@ export class BatteryInventoryView {
                 <select id="bat-disponibilidad" class="form-input" style="border: 1px solid var(--soft-border-card-inner, #E2DCF0); border-radius: 8px; padding: 0.5rem 0.75rem; font-size: 0.85rem; width: 100%; box-sizing: border-box;">
                   <option value="DISPONIBLE" ${(isEdit ? (battery.estado_disponibilidad || battery.estado) : '') === 'DISPONIBLE' ? 'selected' : ''}>DISPONIBLE (Listo en Gabinete)</option>
                   <option value="EN_CONSULTA" ${(isEdit ? (battery.estado_disponibilidad || battery.estado) : '') === 'EN_CONSULTA' ? 'selected' : ''}>EN CONSULTA (En uso en sala)</option>
-                  <option value="EN_MANTENIMIENTO" ${(isEdit ? (battery.estado_disponibilidad || battery.estado) : '') === 'EN_MANTENIMIENTO' ? 'selected' : ''}>EN MANTENIMIENTO (Revisión técnica)</option>
-                  <option value="EN_DESUSO" ${(isEdit ? (battery.estado_disponibilidad || battery.estado) : '') === 'EN_DESUSO' ? 'selected' : ''}>EN DESUSO (Baja de circulación)</option>
+                  <option value="EN_MANTENIMIENTO" ${['EN_MANTENIMIENTO', 'EN_DESUSO'].includes(isEdit ? (battery.estado_disponibilidad || battery.estado) : '') ? 'selected' : ''}>EN MANTENIMIENTO / FUERA DE USO</option>
                 </select>
               </div>
 
@@ -730,7 +730,7 @@ export class BatteryInventoryView {
                   <option value="EXCELENTE" ${(isEdit ? battery.estado_conservacion : '') === 'EXCELENTE' ? 'selected' : ''}>EXCELENTE (Íntegro, sin desgaste)</option>
                   <option value="BUENO" ${(isEdit ? battery.estado_conservacion : 'BUENO') === 'BUENO' ? 'selected' : ''}>BUENO (Uso normal en sesión)</option>
                   <option value="REGULAR" ${(isEdit ? battery.estado_conservacion : '') === 'REGULAR' ? 'selected' : ''}>REGULAR (Desgaste notorio)</option>
-                  <option value="DETERIORADO" ${(isEdit ? battery.estado_conservacion : '') === 'DETERIORADO' ? 'selected' : ''}>DETERIORADO (Requiere reposición)</option>
+                  <option value="REQUIERE_REPOSICION" ${['REQUIERE_REPOSICION', 'DETERIORADO'].includes(isEdit ? battery.estado_conservacion : '') ? 'selected' : ''}>DETERIORADO (Requiere reposición)</option>
                 </select>
               </div>
             </div>
@@ -1170,7 +1170,7 @@ export class BatteryInventoryView {
                 <option value="EXCELENTE">Excelente (Material íntegro y sin marcas)</option>
                 <option value="BUENO">Bueno (Desgaste natural propio de la sesión)</option>
                 <option value="REGULAR">Regular (Desgaste notorio / requiere revisión)</option>
-                <option value="DETERIORADO">Deteriorado (Requiere reparación o reposición)</option>
+                <option value="REQUIERE_REPOSICION">Deteriorado (Requiere reparación o reposición)</option>
               </select>
             </div>
 

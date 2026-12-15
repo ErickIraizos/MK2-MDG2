@@ -74,7 +74,7 @@ export class SqliteReportRepository extends IReportRepository {
         fecha_emision,
         created_at,
         updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'), datetime('now'), datetime('now'))
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, COALESCE(?, datetime('now')), datetime('now'), datetime('now'))
     `);
 
     const result = stmt.run(
@@ -94,7 +94,8 @@ export class SqliteReportRepository extends IReportRepository {
       data.recomendaciones_familia || null,
       data.ruta_docx || null,
       data.entregable_familiar ? 1 : 0,
-      data.estado || 'EMITIDO'
+      data.estado || 'EMITIDO',
+      data.fecha_emision || null
     );
 
     return this.findById(result.lastInsertRowid);

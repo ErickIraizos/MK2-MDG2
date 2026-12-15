@@ -755,7 +755,7 @@ export class TutorPaymentsView {
                 <!-- Espacio vertical despejado para firma y sello manual -->
                 <div style="height: 58px;"></div>
                 <div style="border-top: 1.5px solid #27345F; padding-top: 4px;">
-                  <strong style="color: #0F172A; font-size: 8.5pt;">${this.escapeHtml(payment.aprobado_por_nombre || 'Caja / Recepción')}</strong>
+                  <strong style="color: #0F172A; font-size: 8.5pt;">${this.escapeHtml(payment.verificado_por_nombre || payment.aprobado_por_nombre || 'Caja / Recepción')}</strong>
                   <div style="color: #64748B; font-size: 7.2pt; margin-top: 1px;">Validado y Asentado en Caja</div>
                   <div style="color: #94A3B8; font-size: 6.8pt;">Centro "PSI Aprende"</div>
                 </div>

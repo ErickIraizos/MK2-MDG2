@@ -716,9 +716,9 @@ export class PatientsView {
       </div>
     `;
 
-    // Cargar datos
-    await this.loadInitialData();
+    // Vincular eventos estáticos de barra y modales antes de cargar catálogos remotos
     this.attachEvents();
+    await this.loadInitialData();
   }
 
   async loadInitialData() {
@@ -1223,16 +1223,7 @@ export class PatientsView {
       fechaNacInput.addEventListener('input', (e) => this.calculateAgeLive(e.target.value));
     }
 
-    // 8. Toggle para nuevo tutor al vuelo
-    const toggleTutorBtn = document.getElementById('btn-toggle-new-tutor');
-    const newTutorFields = document.getElementById('new-tutor-fields');
-    if (toggleTutorBtn && newTutorFields) {
-      toggleTutorBtn.addEventListener('click', () => {
-        const isHidden = newTutorFields.style.display === 'none';
-        newTutorFields.style.display = isHidden ? 'block' : 'none';
-        toggleTutorBtn.textContent = isHidden ? '- Cancelar Nuevo Tutor' : '+ Crear Nuevo Tutor';
-      });
-    }
+    // 8. Toggle único de formulario nuevo tutor manejado en sección 12
 
     // 9. Envíos y cierres de modal
     const patientForm = document.getElementById('patient-form');
@@ -1340,6 +1331,9 @@ export class PatientsView {
       if (!newTutorContainer) return;
       const isVisible = newTutorContainer.style.display !== 'none';
       newTutorContainer.style.display = isVisible ? 'none' : 'block';
+      if (toggleNewTutorBtn) {
+        toggleNewTutorBtn.textContent = isVisible ? '+ Crear Nuevo Tutor' : '- Cancelar Nuevo Tutor';
+      }
       if (!isVisible) {
         document.getElementById('new-tutor-nombres')?.focus();
       }
@@ -1350,6 +1344,7 @@ export class PatientsView {
 
     document.getElementById('btn-cancel-new-tutor-box')?.addEventListener('click', () => {
       if (newTutorContainer) newTutorContainer.style.display = 'none';
+      if (toggleNewTutorBtn) toggleNewTutorBtn.textContent = '+ Crear Nuevo Tutor';
     });
 
     document.getElementById('btn-confirm-new-tutor-box')?.addEventListener('click', async () => {
@@ -1491,8 +1486,15 @@ export class PatientsView {
       return;
     }
 
-    const birth = new Date(dateString);
-    const today = new Date();
+    let birth = null;
+    if (/^\d{4}-\d{2}-\d{2}/.test(dateString)) {
+      const [y, m, d] = dateString.slice(0, 10).split('-').map(Number);
+      birth = new Date(y, m - 1, d);
+    } else {
+      birth = new Date(dateString);
+    }
+    const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
 
     if (birth > today) {
       if (feedback) {
@@ -2568,6 +2570,8 @@ export class PatientsView {
       const tutNombres = document.getElementById('new-tutor-nombres').value.trim();
       const tutApellidos = document.getElementById('new-tutor-apellidos').value.trim();
       const tutWhatsapp = document.getElementById('new-tutor-whatsapp').value.trim();
+      const tutCi = document.getElementById('new-tutor-ci')?.value.trim() || null;
+      const tutEmail = document.getElementById('new-tutor-email')?.value.trim() || null;
       const tutParentesco = document.getElementById('new-tutor-parentesco').value;
 
       if (!tutNombres || !tutApellidos || !tutWhatsapp) {
@@ -2585,6 +2589,8 @@ export class PatientsView {
           nombres: tutNombres,
           apellidos: tutApellidos,
           whatsapp: tutWhatsapp,
+          ci: tutCi,
+          email: tutEmail,
           parentesco: tutParentesco
         });
 
@@ -2686,7 +2692,7 @@ export class PatientsView {
             </div>
           </div>
           <button type="button" id="btn-close-link-tutor-modal" class="soft-modal-close-btn" aria-label="Cerrar">
-            ${Icons.x(18)}
+            ${Icons.close(18)}
           </button>
         </div>
 

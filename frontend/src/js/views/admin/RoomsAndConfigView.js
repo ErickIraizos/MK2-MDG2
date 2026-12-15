@@ -255,18 +255,18 @@ export class RoomsAndConfigView {
                 <div>
                   <label class="soft-label" for="room-tipo">Especialidad / Enfoque</label>
                   <select id="room-tipo" class="soft-select">
-                    <option value="Infantil / Neuropsicología">Infantil / Neuropsicología</option>
-                    <option value="Psicopedagogía y Aprendizaje">Psicopedagogía y Aprendizaje</option>
-                    <option value="Evaluación Integral / Conductual">Evaluación Integral / Conductual</option>
-                    <option value="Adultos y Psicogerontología">Adultos y Psicogerontología</option>
-                    <option value="Terapia de Lenguaje / Fonoaudiología">Terapia de Lenguaje / Fonoaudiología</option>
-                    <option value="Polivalente / General">Polivalente / General</option>
+                    <option value="INFANTIL">Infantil / Neuropsicología</option>
+                    <option value="PSICOPEDAGOGIA">Psicopedagogía y Aprendizaje</option>
+                    <option value="INTEGRAL_CONDUCTUAL">Evaluación Integral / Conductual</option>
+                    <option value="ADULTOS_GERONTOLOGIA">Adultos y Psicogerontología</option>
+                    <option value="LENGUAJE_FONOAUDIOLOGIA">Terapia de Lenguaje / Fonoaudiología</option>
+                    <option value="POLIVALENTE">Polivalente / General</option>
                   </select>
                 </div>
 
                 <div>
                   <label class="soft-label" for="room-capacidad">Capacidad <span class="required">*</span></label>
-                  <input type="number" id="room-capacidad" class="soft-input" min="1" max="25" value="4" required />
+                  <input type="number" id="room-capacidad" class="soft-input" min="1" max="20" value="4" required />
                 </div>
               </div>
 
@@ -338,7 +338,14 @@ export class RoomsAndConfigView {
         codigoInput.value = roomData.codigo;
         codigoInput.disabled = true;
         nombreInput.value = roomData.nombre;
-        tipoInput.value = roomData.tipo || 'Integral';
+        const roomTypeVal = roomData.tipo || 'INTEGRAL_CONDUCTUAL';
+        if (![...tipoInput.options].some(o => o.value === roomTypeVal)) {
+          const legacyOpt = document.createElement('option');
+          legacyOpt.value = roomTypeVal;
+          legacyOpt.textContent = roomTypeVal;
+          tipoInput.appendChild(legacyOpt);
+        }
+        tipoInput.value = roomTypeVal;
         capacidadInput.value = roomData.capacidad || 4;
         activoInput.value = (roomData.activo === true || roomData.activo === '1' || roomData.activo === 1) ? '1' : '0';
         descripcionInput.value = roomData.descripcion || '';
@@ -348,7 +355,7 @@ export class RoomsAndConfigView {
         codigoInput.value = '';
         codigoInput.disabled = false;
         nombreInput.value = '';
-        tipoInput.value = 'Infantil / Neuropsicología';
+        tipoInput.value = 'INFANTIL';
         capacidadInput.value = 4;
         activoInput.value = '1';
         descripcionInput.value = '';

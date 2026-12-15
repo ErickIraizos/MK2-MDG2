@@ -344,7 +344,7 @@ export class AppointmentService {
     // Actualizar fecha programada de recordatorios si cambió el horario
     if (isReschedule) {
       try {
-        this.appointmentRepo.updateScheduledDateByCitaId(id, updated.fecha_hora_inicio);
+        await this.appointmentRepo.updateScheduledDateByCitaId(id, updated.fecha_hora_inicio);
       } catch (e) {}
     }
 
@@ -440,7 +440,7 @@ export class AppointmentService {
           webPushService.sendNotificationToUser(terapeuta.usuario_id, {
             title,
             body: msg,
-            icon: '/icons/icon-192x192.png',
+            icon: '/icons/icon-192.png',
             url: '#/appointments',
             data: { citaId: id, tipo: isConfirm ? 'CITA_CONFIRMADA' : 'CITA_REPROGRAMADA' }
           }).catch(() => {});

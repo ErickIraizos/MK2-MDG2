@@ -2018,7 +2018,10 @@ export class CashRegisterView {
                 <select id="emit-pay-patient" class="form-input" required style="width: 100%; padding: 0.5rem 0.75rem; font-size: 0.88rem; border: 1px solid var(--soft-border-card-inner, #E2DCF0); border-radius: 8px; box-sizing: border-box;">
                   <option value="">-- Seleccionar Paciente --</option>
                   ${patients.map(p => {
-                    const tutorInfo = p.tutor_nombres ? ` · Tutor: ${this.escapeHtml(p.tutor_nombres)} ${this.escapeHtml(p.tutor_apellidos || '')}` : '';
+                    const primaryTutor = Array.isArray(p.tutores) ? (p.tutores.find(t => t.es_principal) || p.tutores[0]) : null;
+                    const tNombres = p.tutor_nombres || primaryTutor?.nombres || '';
+                    const tApellidos = p.tutor_apellidos || primaryTutor?.apellidos || '';
+                    const tutorInfo = tNombres ? ` · Tutor: ${this.escapeHtml(tNombres)} ${this.escapeHtml(tApellidos)}` : '';
                     return `<option value="${p.id}" data-therapist-id="${p.terapeuta_id || ''}" data-patient-name="${this.escapeHtml(p.nombres)} ${this.escapeHtml(p.apellidos || '')}">
                       ${this.escapeHtml(p.nombres)} ${this.escapeHtml(p.apellidos || '')} (${this.escapeHtml(p.codigo_expediente || 'EXP')})${tutorInfo}
                     </option>`;
@@ -2277,7 +2280,16 @@ export class CashRegisterView {
 
           ${payment.comprobante_url ? `
             <div style="text-align: center; margin-bottom: 1.25rem; background: #F8FAFC; border: 1px solid var(--soft-border-card-inner, #E2DCF0); border-radius: 12px; padding: 0.75rem;">
-              <img src="${this.getProtectedReceiptUrl(payment)}" alt="Comprobante" style="max-height: 260px; max-width: 100%; object-fit: contain; border-radius: 6px;" />
+              ${(payment.comprobante_tipo === 'application/pdf' || /\.pdf(\?|$)/i.test(payment.comprobante_url)) ? `
+                <iframe src="${this.getProtectedReceiptUrl(payment)}" style="width: 100%; height: 260px; border: none; border-radius: 6px; margin-bottom: 0.5rem;"></iframe>
+                <div>
+                  <a href="${this.getProtectedReceiptUrl(payment)}" target="_blank" rel="noopener noreferrer" class="soft-btn soft-btn-sm soft-btn-lvl-2-soft" style="font-size: 0.78rem;">
+                    ${Icons.fileText(14, 'currentColor')} Abrir Comprobante PDF en Nueva Pestaña
+                  </a>
+                </div>
+              ` : `
+                <img src="${this.getProtectedReceiptUrl(payment)}" alt="Comprobante" style="max-height: 260px; max-width: 100%; object-fit: contain; border-radius: 6px;" />
+              `}
             </div>
           ` : ''}
 

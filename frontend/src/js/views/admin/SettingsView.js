@@ -13,7 +13,6 @@ export class SettingsView {
   escapeHtml(str) {
     if (!str && str !== 0) return '';
     return String(str)
-      .replace(/[()]/g, '')
       .replace(/&/g, '&amp;')
       .replace(/</g, '&lt;')
       .replace(/>/g, '&gt;')
@@ -416,7 +415,7 @@ export class SettingsView {
                       </div>
                       <div style="color: var(--soft-text-body); font-size: 0.82rem; margin-top: 0.35rem; line-height: 1.45;">
                         Lunes a Viernes: 08:30 a 12:30 y 14:30 a 18:30<br>
-                        Sábados: 08:30 a 12:30 · Jornada Continua<br>
+                        Sábados: 09:00 a 13:00<br>
                         Domingos y Feriados: Cerrado
                       </div>
                     </div>
@@ -450,17 +449,17 @@ export class SettingsView {
                     <div class="soft-subcard" style="padding: 0.95rem 1.15rem;">
                       <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
                         <span style="font-weight: 700; color: var(--soft-text-title); font-size: 0.85rem;">Motor de Persistencia:</span>
-                        <span class="soft-badge soft-badge-mint">SQLite WAL Activado</span>
+                        <span class="soft-badge soft-badge-mint">PostgreSQL (Supabase) / SQLite</span>
                       </div>
                       <div style="font-size: 0.77rem; color: var(--soft-text-body); margin-top: 0.35rem; line-height: 1.42;">
-                        Modo Write-Ahead Logging para concurrencia multi-usuario sin bloqueos en disco.
+                        Persistencia relacional segura con respaldo transaccional en nube y zona horaria Bolivia.
                       </div>
                     </div>
 
                     <div class="soft-subcard" style="padding: 0.95rem 1.15rem;">
                       <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
                         <span style="font-weight: 700; color: var(--soft-text-title); font-size: 0.85rem;">Caché PWA Service Worker:</span>
-                        <span class="soft-badge soft-badge-lavender">psi-aprende-cache-v3</span>
+                        <span class="soft-badge soft-badge-lavender">psi-aprende-cache-v8</span>
                       </div>
                       <div style="font-size: 0.77rem; color: var(--soft-text-body); margin-top: 0.35rem; line-height: 1.42;">
                         Estrategia Network-First con purga reactiva para evitar desactualizaciones en tutores.
@@ -546,7 +545,7 @@ export class SettingsView {
                   <div>
                     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
                       <span class="soft-badge soft-badge-mint" style="font-size: 0.72rem; font-weight: 700;">2. Recepción &amp; Espera</span>
-                      <span style="font-size: 0.73rem; color: var(--soft-text-muted);">Piso 7</span>
+                      <span style="font-size: 0.73rem; color: var(--soft-text-muted);">Sede Central</span>
                     </div>
                     <div style="width: 100%; height: 140px; border-radius: 12px; overflow: hidden; background: #F1F5F9; border: 1px solid var(--soft-border-card-inner); margin-bottom: 0.85rem; position: relative;">
                       <img id="preview-foto-recepcion" src="${this.escapeHtml(currentFotoRecepcion)}" alt="Recepción" style="width: 100%; height: 100%; object-fit: cover; cursor: pointer;" title="Clic para agrandar" />

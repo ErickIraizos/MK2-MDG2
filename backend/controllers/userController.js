@@ -3,6 +3,29 @@ import { RepositoryFactory } from '../core/RepositoryFactory.js';
 import { AppError } from '../core/AppError.js';
 
 const userRepo = RepositoryFactory.getUserRepository();
+const therapistRepo = RepositoryFactory.getTherapistRepository();
+
+async function ensureTherapistProfileForUser(user) {
+  if (!user || Number(user.rol_id) !== 2) return;
+  try {
+    const existing = await therapistRepo.findByUserId(user.id);
+    if (existing) return;
+    const parts = String(user.nombre_completo || 'Especialista').trim().split(/\s+/);
+    const nombres = parts[0] || 'Especialista';
+    const apellidos = parts.slice(1).join(' ') || nombres;
+    await therapistRepo.create({
+      usuario_id: user.id,
+      nombres,
+      apellidos,
+      registro_profesional: `PEND-${user.id}`,
+      telefono: user.telefono || null,
+      foto_url: user.foto_url || null,
+      activo: user.activo !== undefined ? (user.activo ? 1 : 0) : 1
+    });
+  } catch (err) {
+    console.warn('[UserController] No se pudo crear ficha automática en terapeutas:', err.message);
+  }
+}
 
 export class UserController {
   static async getAll(req, res, next) {
@@ -47,6 +70,8 @@ export class UserController {
         activo: activo !== undefined ? (activo ? 1 : 0) : 1
       });
 
+      await ensureTherapistProfileForUser(newUser);
+
       await userRepo.logAudit(req.user.id, 'USER_CREATED_BY_ADMIN', 'USUARIOS', `Creación de usuario: ${newUser.email} con rol ${newUser.rol_nombre}`, ip);
 
       res.status(201).json({
@@ -80,6 +105,7 @@ export class UserController {
       }
 
       const updated = await userRepo.updateRole(userId, Number(rol_id));
+      await ensureTherapistProfileForUser(updated);
       await userRepo.logAudit(req.user.id, 'USER_ROLE_CHANGED', 'USUARIOS', `Rol de ${user.email} cambiado de ${user.rol_nombre} a ${updated.rol_nombre}`, ip);
 
       res.status(200).json({
