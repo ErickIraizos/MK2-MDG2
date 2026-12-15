@@ -317,7 +317,7 @@ export class TutorDocumentsView {
                         <span>Historial · ${sortedConsents.length}</span>
                       </button>
                     ` : ''}
-                    <span class="soft-badge ${latestConsent && latestConsent.estado === 'VIGENTE' ? 'soft-badge-emerald' : 'soft-badge-amber'}" style="font-weight: 800; font-size: 0.72rem;">
+                    <span class="soft-badge ${latestConsent && ['FIRMADO', 'VIGENTE'].includes(latestConsent.estado) ? 'soft-badge-emerald' : 'soft-badge-amber'}" style="font-weight: 800; font-size: 0.72rem;">
                       <span class="soft-status-dot"></span>
                       <span>${latestConsent ? latestConsent.estado : 'PENDIENTE'}</span>
                     </span>
@@ -380,13 +380,13 @@ export class TutorDocumentsView {
                     </div>
 
                     <!-- PREVIEW DE RÚBRICA DIGITALIZADA SI EXISTE -->
-                    ${latestConsent.firma_digital ? `
+                    ${(latestConsent.firma_digital_blob || latestConsent.firma_digital) ? `
                       <div style="border: 1px dashed var(--soft-border-card-inner); border-radius: 10px; padding: 0.65rem 0.9rem; text-align: center; background: #FFFFFF; margin-bottom: 0.75rem;">
                         <div style="font-size: 0.68rem; color: var(--soft-mint-deep); font-weight: 700; text-transform: uppercase; margin-bottom: 0.35rem; display: flex; align-items: center; justify-content: center; gap: 0.35rem;">
                           <span class="soft-status-dot"></span>
                           <span>Rúbrica Digitalizada Sellada con IP: ${latestConsent.ip_registro || '127.0.0.1'}</span>
                         </div>
-                        <img src="${latestConsent.firma_digital}" alt="Rúbrica Legal" style="max-height: 55px; max-width: 100%; object-fit: contain;" />
+                        <img src="${latestConsent.firma_digital_blob || latestConsent.firma_digital}" alt="Rúbrica Legal" style="max-height: 55px; max-width: 100%; object-fit: contain;" />
                       </div>
                     ` : ''}
                   </div>
@@ -1347,7 +1347,7 @@ La presente firma manuscrita estampada digitalmente en pantalla táctil o suscri
                     ${c.terapeuta_nombres ? `Lic. ${this._escapeHtml(c.terapeuta_nombres)} ${this._escapeHtml(c.terapeuta_apellidos)}` : 'Especialista Clínico Responsable'}
                   </div>
                   <div style="font-size: 0.74rem; color: var(--soft-text-body); margin-top: 0.2rem;">
-                    ${this._escapeHtml(c.especialidad_nombre || 'Especialidad en Neuropsicología y Psicología')}
+                    ${this._escapeHtml(c.terapeuta_especialidad || c.especialidad_nombre || 'Especialidad en Neuropsicología y Psicología')}
                   </div>
                   <div style="font-size: 0.7rem; color: var(--soft-text-muted); margin-top: 0.35rem;">
                     Centro PSI Aprende · Cochabamba

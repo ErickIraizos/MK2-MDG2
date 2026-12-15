@@ -53,7 +53,7 @@ export class FloatingAiBot {
               </div>
               <div class="mindbot-status">
                 <span class="mindbot-status-dot"></span>
-                <span id="mindbot-engine-label">En línea · GroqCloud LLaMA / Resiliente</span>
+                <span id="mindbot-engine-label">En línea · GroqCloud IA / Resiliente</span>
               </div>
             </div>
           </div>
@@ -163,12 +163,12 @@ export class FloatingAiBot {
     let chips = [];
 
     if (role === 'TUTOR') {
-      // Mensaje oficial exacto solicitado para Tutores/Familias
       headerTitle = `¡Bienvenido(a) a "PSI Aprende"!`;
       introText = `Soy <strong>MindBot IA</strong>, el asistente de triaje clínico y orientación del centro. Puedo ayudarte con:`;
       bullets = [
         `<strong>Triaje preliminar:</strong> Cuéntame qué dificultades tú o tu familiar experimentan y te orientaré hacia el especialista idóneo.`,
-        `<strong>Guía del centro:</strong> Consultorios, terapeutas acreditados, aranceles y horarios de atención.`
+        `<strong>Guía del centro:</strong> Consultorios, terapeutas acreditados, aranceles y horarios de atención.`,
+        `<strong>Portal Familiar:</strong> Citas, pagos QR, consentimientos/actas, bitácora en casa, ubicación y alertas Web Push.`
       ];
       footerNote = `<em>Tus datos son anonimizados automáticamente bajo secreto profesional.</em>`;
       chips = [
@@ -176,49 +176,51 @@ export class FloatingAiBot {
         { label: 'Lectura / Dislexia', icon: Icons.fileText(13, 'var(--brand-purple-deep)'), prompt: 'Dificultad notoria en lectura, escritura y bajo rendimiento escolar' },
         { label: 'Adulto Mayor / Memoria', icon: Icons.brain(13, 'var(--brand-purple-deep)'), prompt: 'Mi abuela tiene olvidos frecuentes de memoria y desorientación leve' },
         { label: 'Terapia del Lenguaje', icon: Icons.phone(13, 'var(--brand-purple-deep)'), prompt: 'Dificultades en pronunciación y retraso en el habla' },
-        { label: 'Consultorios y Horarios', icon: Icons.clinic(13, 'var(--brand-purple-deep)'), prompt: '¿Cuáles son los consultorios y horarios de atención del centro?' }
+        { label: 'Consultorios y Horarios', icon: Icons.clinic(13, 'var(--brand-purple-deep)'), prompt: '¿Cuáles son los consultorios, mapa de ubicación y horarios de atención del centro?' },
+        { label: 'Pagos QR y Documentos', icon: Icons.wallet(13, 'var(--brand-purple-deep)'), prompt: '¿Cómo pago por QR, subo mi comprobante y firmo consentimientos o descargo informes?' },
+        { label: 'Citas, Bitácora y Alertas', icon: Icons.calendar(13, 'var(--brand-purple-deep)'), prompt: '¿Cómo confirmo o reprogramo citas, registro en la bitácora en casa y activo recordatorios?' }
       ];
     } else if (role === 'TERAPEUTA') {
       headerTitle = `¡Bienvenido(a) al Asistente Clínico de PSI Aprende!`;
-      introText = `Soy <strong>MindBot IA</strong>, tu asistente de apoyo profesional en sala. Puedo orientarte en:`;
+      introText = `Soy <strong>MindBot IA</strong>, tu guía operativa y clínica dentro del centro. Puedo orientarte sobre cualquier pantalla o botón:`;
       bullets = [
-        `<strong>Expedientes y Pacientes:</strong> Consulta de historias clínicas, notas SOAP y seguimiento.`,
-        `<strong>Salas y Consultorios:</strong> Disponibilidad, protocolos de uso y características de los ambientes.`
+        `<strong>Agenda, Historias & SOAP:</strong> Uso de botones de cita (RN-01/RN-02), 7 pestañas clínicas, metas SMART, Word y firma digital.`,
+        `<strong>Baterías, Honorarios & WhatsApp:</strong> Préstamos RN-06, cobros QR/tarifario, vinculación móvil, baúl privado y reportes.`
       ];
       footerNote = `<em>Consultas tratadas bajo secreto profesional y ética médica colegiada.</em>`;
       chips = [
-        { label: 'Mis Pacientes Asignados', icon: Icons.fileText(13, 'var(--brand-purple-deep)'), prompt: '¿Dónde puedo ver mis pacientes asignados y sus expedientes?' },
-        { label: 'Distribución de Consultorios', icon: Icons.clinic(13, 'var(--brand-purple-deep)'), prompt: '¿Cuáles son las características de los consultorios del centro?' },
-        { label: 'Criterios TDAH / Neuropsicología', icon: Icons.brain(13, 'var(--brand-purple-deep)'), prompt: '¿Cuáles son los criterios y pruebas recomendadas para valoración de TDAH infantil?' },
-        { label: 'Estructuración de Notas SOAP', icon: Icons.sparkles(13, 'var(--brand-purple-deep)'), prompt: '¿Cómo estructurar adecuadamente las notas clínicas de evolución?' }
+        { label: 'Agenda y Botones de Sala', icon: Icons.clinic(13, 'var(--brand-purple-deep)'), prompt: '¿Qué hacen los botones de la Agenda y cómo funciona la Disponibilidad de Salas?' },
+        { label: 'Historias, SMART y Word', icon: Icons.fileText(13, 'var(--brand-purple-deep)'), prompt: '¿Cómo funcionan las 7 pestañas de Historias Clínicas, los informes Word y mi firma digital?' },
+        { label: 'Baterías RN-06 y WhatsApp', icon: Icons.brain(13, 'var(--brand-purple-deep)'), prompt: '¿Cómo presto una batería psicométrica (RN-06) y cómo vinculo mi WhatsApp QR?' },
+        { label: 'Mis Honorarios y Tarifario', icon: Icons.sparkles(13, 'var(--brand-purple-deep)'), prompt: '¿Dónde reviso mis honorarios, apruebo comprobantes QR y configuro mi tarifario?' }
       ];
     } else if (role === 'ADMIN') {
       headerTitle = `Consola de Asistencia Institucional · PSI Aprende`;
-      introText = `Soy <strong>MindBot IA</strong>, asistente para la supervisión y gestión global del centro:`;
+      introText = `Soy <strong>MindBot IA</strong>, tu asistente integral sobre todos los módulos, pestañas y botones del sistema:`;
       bullets = [
-        `<strong>Supervisión de Triajes:</strong> Registro de casos atendidos, derivaciones y niveles de urgencia.`,
-        `<strong>Gestión y Configuración:</strong> Accesos directos a usuarios, consultorios y auditoría del sistema.`
+        `<strong>Operación y Caja Diaria:</strong> Agenda multisala, arqueo y aprobación de comprobantes QR, inventario RN-06 y WhatsApp.`,
+        `<strong>Clínica y Administración:</strong> Expedientes SOAP/PTI, reportes XLSX, usuarios, bitácora auditora, convenios, talleres y ajustes IA.`
       ];
-      footerNote = `<em>Modo Administrador · Autorización y auditoría integral del sistema.</em>`;
+      footerNote = `<em>Modo Administrador · Acceso completo a la guía operativa del sistema.</em>`;
       chips = [
-        { label: 'Gestión de Usuarios', icon: Icons.sparkles(13, 'var(--brand-purple-deep)'), prompt: '¿Dónde puedo gestionar usuarios, crear cuentas o cambiar roles?' },
-        { label: 'Configuración de Consultorios', icon: Icons.clinic(13, 'var(--brand-purple-deep)'), prompt: '¿Dónde configuro los consultorios y su disponibilidad?' },
-        { label: 'Resumen de Triajes', icon: Icons.brain(13, 'var(--brand-purple-deep)'), prompt: '¿Cuáles son los casos de triaje clínico y niveles de urgencia registrados?' },
-        { label: 'Aranceles Oficiales', icon: Icons.fileText(13, 'var(--brand-purple-deep)'), prompt: '¿Cuáles son los aranceles vigentes de las consultas en el centro?' }
+        { label: 'Caja, Arqueo y Cobros QR', icon: Icons.sparkles(13, 'var(--brand-purple-deep)'), prompt: '¿Qué botones hay en Caja & Cobros QR y cómo apruebo comprobantes o cobro en efectivo?' },
+        { label: 'Agenda, Salas y WhatsApp', icon: Icons.clinic(13, 'var(--brand-purple-deep)'), prompt: '¿Cómo funciona la vista Multisala, los botones de estado de cita y el módulo WhatsApp?' },
+        { label: 'Historias, Baterías y Reportes', icon: Icons.brain(13, 'var(--brand-purple-deep)'), prompt: 'Explícame las pestañas de Historias Clínicas, los préstamos de baterías RN-06 y los reportes XLSX.' },
+        { label: 'Usuarios, Auditoría y Ajustes', icon: Icons.fileText(13, 'var(--brand-purple-deep)'), prompt: '¿Dónde gestiono usuarios, veo la bitácora de auditoría y configuro sede, convenios y ajustes IA?' }
       ];
     } else { // RECEPCION
-      headerTitle = `Asistente de Recepción y Admisión · PSI Aprende`;
-      introText = `Soy <strong>MindBot IA</strong>, tu apoyo para la atención ágil a usuarios y familias:`;
+      headerTitle = `Asistente de Caja, Recepción y Admisión · PSI Aprende`;
+      introText = `Soy <strong>MindBot IA</strong>, tu guía detallada de recepción, agenda diaria y cobros del centro:`;
       bullets = [
-        `<strong>Admisión y Pacientes:</strong> Guía de registro de nuevos pacientes y asignación inicial.`,
-        `<strong>Información del Centro:</strong> Aranceles por sesión, Simple QR, turnos y consultorios.`
+        `<strong>Caja Diaria & Simple QR:</strong> Emisión de cobros, validación de comprobantes, pagos en efectivo, recibos y exportación Excel.`,
+        `<strong>Admisión, Agenda & Custodia:</strong> Registro de pacientes y tutores, vista multisala, WhatsApp QR y préstamos RN-06.`
       ];
-      footerNote = `<em>Atención al usuario y gestión administrativa de salas.</em>`;
+      footerNote = `<em>Atención al usuario, caja diaria y gestión administrativa de salas.</em>`;
       chips = [
-        { label: 'Registro de Pacientes', icon: Icons.fileText(13, 'var(--brand-purple-deep)'), prompt: '¿Cómo realizo la admisión y registro de un nuevo paciente?' },
-        { label: 'Consultorios y Horarios', icon: Icons.clinic(13, 'var(--brand-purple-deep)'), prompt: '¿Cuáles son los horarios de atención y consultorios disponibles?' },
-        { label: 'Aranceles y Pagos QR', icon: Icons.sparkles(13, 'var(--brand-purple-deep)'), prompt: '¿Cuáles son los costos de consulta y formas de pago con Simple QR?' },
-        { label: 'Directorio de Terapeutas', icon: Icons.phone(13, 'var(--brand-purple-deep)'), prompt: '¿Quiénes son los especialistas acreditados y sus especialidades?' }
+        { label: 'Caja y Aprobar Pagos QR', icon: Icons.sparkles(13, 'var(--brand-purple-deep)'), prompt: '¿Cómo emito cobros, registro pagos en efectivo, apruebo comprobantes QR y exporto caja en Excel?' },
+        { label: 'Agenda Multisala y Citas', icon: Icons.clinic(13, 'var(--brand-purple-deep)'), prompt: '¿Qué hace cada botón de la Agenda (Llegó, Completar, Reprogramar, Cancelar) y cómo agendo citas?' },
+        { label: 'Pacientes, Tutores y WhatsApp', icon: Icons.fileText(13, 'var(--brand-purple-deep)'), prompt: '¿Cómo registro un paciente con su tutor, lo derivo y envío recordatorios por WhatsApp o PWA?' },
+        { label: 'Préstamos de Baterías RN-06', icon: Icons.phone(13, 'var(--brand-purple-deep)'), prompt: '¿Cómo autorizo préstamos de baterías psicométricas, registro devoluciones y controlo moras (RN-06)?' }
       ];
     }
 
@@ -616,9 +618,9 @@ export class FloatingAiBot {
     if (!label) return;
 
     if (motor === 'GROQ_CLOUD') {
-      label.textContent = 'En línea · GroqCloud LLaMA 3.3';
+      label.textContent = 'En línea · GroqCloud IA';
     } else if (motor === 'GROQ_CLOUD_FALLBACK') {
-      label.textContent = 'En línea · GroqCloud 20B Fallback';
+      label.textContent = 'En línea · GroqCloud IA Respaldo';
     } else if (motor === 'FALLBACK_HEURISTICO_OFFLINE') {
       label.textContent = 'Modo Resiliente · Fallback Local';
     } else if (motor === 'FILTRO_CRISIS') {

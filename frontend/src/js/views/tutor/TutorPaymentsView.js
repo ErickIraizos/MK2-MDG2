@@ -320,7 +320,7 @@ export class TutorPaymentsView {
 
                 <div style="font-size: 0.82rem; color: var(--text-secondary);">
                   Atendido por: <strong>Lic. ${this.escapeHtml(item.terapeuta_nombre)}</strong>
-                  ${item.aprobado_por_nombre ? ` · Validado por: ${this.escapeHtml(item.aprobado_por_nombre)}` : ''}
+                  ${(item.verificado_por_nombre || item.aprobado_por_nombre) ? ` · Validado por: ${this.escapeHtml(item.verificado_por_nombre || item.aprobado_por_nombre)}` : ''}
                 </div>
               </div>
 
@@ -647,7 +647,7 @@ export class TutorPaymentsView {
             <div>
               <div style="height: 55px;"></div>
               <div style="border-top: 1px solid #CBD5E1; padding-top: 0.35rem; font-weight: 600; color: var(--brand-navy);">
-                ${this.escapeHtml(payment.aprobado_por_nombre || 'Caja / Recepción')}
+                ${this.escapeHtml(payment.verificado_por_nombre || payment.aprobado_por_nombre || 'Caja / Recepción')}
               </div>
               <div style="color: var(--text-secondary); font-size: 0.72rem;">Validado y Asentado en Caja</div>
             </div>

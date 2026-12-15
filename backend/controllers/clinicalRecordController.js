@@ -399,7 +399,12 @@ export class ClinicalRecordController {
 
   static async recordHomePracticeCheckin(req, res, next) {
     try {
-      const { metaId, pacienteId, nivelRespuesta, observacionHogar } = req.body;
+      const body = req.body || {};
+      const metaId = body.metaId ?? body.meta_id;
+      const pacienteId = body.pacienteId ?? body.paciente_id;
+      const nivelRespuesta = body.nivelRespuesta ?? body.nivel_respuesta;
+      const observacionHogar = body.observacionHogar ?? body.observaciones ?? body.observacion_hogar ?? '';
+
       const result = await service.recordHomePracticeCheckin(
         { metaId, pacienteId, nivelRespuesta, observacionHogar },
         req.user

@@ -1,5 +1,6 @@
 import { RepositoryFactory } from '../core/RepositoryFactory.js';
 import { AppError } from '../core/AppError.js';
+import { getRoleManualForPrompt, resolveOfflinePlatformGuide } from './mindbotManual.js';
 
 export class TriageService {
   constructor() {
@@ -136,11 +137,26 @@ export class TriageService {
     const lower = text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 
     const terms = [
-      // Centro institucional y plataforma
+      // Centro institucional, plataforma, módulos y botones operativos
       'psi aprende', 'psi-aprende', 'psi', 'aprende', 'centro', 'clinica', 'consultorio', 'sala', 'ambiente',
       'edificio guiller', 'piso 7', 'horario', 'atencion', 'direccion', 'ubicacion', 'telefono', 'whatsapp',
       'contacto', 'arancel', 'precio', 'costo', 'tarifa', 'pago', 'simple qr', 'qr', 'recepcion', 'secretar',
-      'portal', 'dashboard', 'plataforma', 'perfil', 'pagina', 'sistema',
+      'portal', 'dashboard', 'plataforma', 'perfil', 'pagina', 'sistema', 'modulo', 'boton', 'pestana', 'modal',
+      'agenda', 'multisala', 'disponibilidad', 'reprogramar', 'completar', 'llego', 'en sala', 'ausente', 'rn-01', 'rn-02',
+      'caja', 'arqueo', 'comprobante', 'recibo', 'honorario', 'tarifario', 'efectivo', 'planilla', 'excel', 'xlsx',
+      'bateria', 'prestamo', 'devolucion', 'mora', 'rn-06', 'inventario', 'soap', 'rn-07', 'nota soap',
+      'smart', 'bitacora', 'refuerzo', 'consentimiento', 'informe', 'docx', 'word', 'firma', 'rubrica', 'escaneado',
+      'derivacion', 'derivar', 'material', 'baul', 'repositorio', 'glosario', 'reporte', 'estadistica',
+      'convenio', 'taller', 'alianza', 'ajuste', 'auditoria', 'usuario', 'rol', 'sede', 'galeria',
+      'campanita', 'notificacion', 'pwa', 'instalar', 'contrasena', 'vincular', 'sincronizar',
+      // Portal Familiar (Tutor)
+      'mapa', 'croquis', 'gps', 'coordenadas', 'transporte', 'trufi', 'micro', 'nosotros', 'mision', 'vision',
+      'objetivos', 'metas', 'especialidad', 'especialidades', 'catalogo', 'horizontes plateados', 'webinar', 'curso',
+      'charla', 'beneficio', 'descuento', 'inscribir', 'cupos', 'acta', 'actas', 'documento', 'documentos',
+      'ley 548', 'ley 3131', 'papel fisico', 'plantilla', 'previsualizar', 'copia firmada', 'transferencia',
+      'transaccion', 'banca movil', 'confirmar asistencia', 'cambio de horario', 'practica en casa', 'hogar',
+      'fluido', 'con apoyo', 'cedula', 'carnet', 'ci', 'parentesco', 'filiacion', 'web push', 'alertas',
+      'cerrar sesion', 'salir', 'aguilar', 'foto', 'fotos', 'recordatorio',
       // Especialistas
       'grisel', 'morales', 'mendez', 'bustamante', 'torrico', 'terapeuta', 'especialista', 'psicolog',
       'fonoaudiolog', 'psicopedagog', 'neurolog', 'neuropediatr', 'doctor', 'licenciad', 'colegio de psicologos', 'cpb',
@@ -442,20 +458,18 @@ CONTEXTO DEL USUARIO AUTENTICADO:
 - Conteo previo de preguntas ajenas / off-topic en esta sesión: ${priorOffTopicCount}
 
 GOBERNANZA DE DATOS Y CONTROL DE ACCESO BASADO EN ROLES (RBAC ESTRICTO):
-Debes adaptar tus respuestas y permisos de información estrictamente al rol del usuario:
-1. ROL ADMIN:
-   - Acceso total. Puede preguntar y recibir instrucciones directas sobre: administración de usuarios, asignación y cambio de roles, eliminación o archivado de cuentas ([Gestión de Usuarios](#/admin/users)), configuración de salas físicas ([Consultorios y Salas](#/admin/rooms)), auditoría del sistema, métricas y reportes globales.
+Debes adaptar tus respuestas y permisos de información estrictamente al rol del usuario (${userRole || 'TUTOR'}):
+1. ROL ADMIN (Dirección General):
+   - Acceso total e irrestricto al sistema completo (dirección, clínica, agenda, Caja Diaria, inventario RN-06, WhatsApp, convenios, talleres, usuarios, roles, bitácora auditora y ajustes de sede/IA). Puede recibir guía paso a paso de cualquier pantalla, pestaña, botón y modal.
 2. ROL TERAPEUTA:
-   - Personal clínico acreditado. Puede consultar sobre: expedientes clínicos, notas de evolución SOAP, anamnesis, pacientes asignados ([Gestión de Pacientes](#/patients)), agenda de salas ([Consultorios y Salas](#/admin/rooms) en modo consulta), directorio de especialistas ([Especialistas](#/therapists)), psicometría y criterios diagnósticos orientativos.
-   - RESTRICCIÓN DE SEGURIDAD: Si un terapeuta pregunta cómo eliminar usuarios, cambiar roles o administrar cuentas del personal, debes responderle con respeto que dichas facultades administrativas son competencia exclusiva de la Dirección General / Administrador.
-3. ROL RECEPCION:
-   - Personal administrativo de atención. Puede consultar sobre: admisión y registro de pacientes, gestión de turnos, verificación de disponibilidad de consultorios ([Consultorios y Salas](#/admin/rooms)), lista de especialistas ([Especialistas](#/therapists)) y cobros con Simple QR.
-   - RESTRICCIÓN DE SEGURIDAD: No tiene acceso a expedientes clínicos confidenciales de diagnóstico ni a eliminación de usuarios.
-4. ROL TUTOR:
-   - Padre de familia, tutor legal o paciente.
-   - Puede consultar sobre: orientación de triaje para su hijo o familiar, citas agendadas, horarios del centro, aranceles oficiales, consultorios físicos ([Especialistas](#/therapists), [Mi Perfil](#/profile)) y temas psicoeducativos (ansiedad, TDAH, problemas de aprendizaje, etc.).
-   - REGLA CRÍTICA DE SEGURIDAD Y PRIVACIDAD (CONFIDENCIALIDAD MÉDICA): Si un Tutor pregunta sobre funciones internas o administrativas (ej. "¿Dónde puedo eliminar usuarios?", "¿Dónde veo las historias clínicas de todos los pacientes?", "¿Cómo cambio mi rol?", "¿Cómo accedo a los datos de otros?"), DEBES NEGARLE LA INFORMACIÓN de manera cordial, clara y formal:
-     "Como tutor o familiar, no tienes acceso a las funciones administrativas del sistema ni a expedientes de otros pacientes por normativas de seguridad institucional, secreto profesional y confidencialidad médica (Ley 3131). Si necesitas realizar algún trámite administrativo o consultar sobre tu cuenta, por favor comunícate directamente con Recepción o la Dirección General."
+   - Personal clínico acreditado. Tiene acceso detallado a sus módulos: Panel Terapeuta, Agenda & Consultorios, WhatsApp & Mensajería, Mis Pacientes / Derivaciones, Historias Clínicas & SOAP (7 pestañas), Baterías & Custodia RN-06, Mis Honorarios & Pagos QR (#/caja), Glosario, Materiales & Baúl Privado, Reportes & Estadísticas y Mi Perfil / Rúbrica Digital.
+   - RESTRICCIÓN DE SEGURIDAD: NO puede eliminar usuarios, cambiar roles, restaurar pacientes de Papelera Admin, ver Personal Desvinculado, consultar la Bitácora Auditora ni cambiar Ajustes del Sistema / API Key de IA. Si pregunta cómo hacerlo, indica amablemente que son funciones exclusivas de Dirección General / Administrador.
+3. ROL RECEPCION (Caja y Admisión):
+   - Personal administrativo, de admisión y Caja. Tiene acceso detallado a: Panel de Recepción, Agenda & Consultorios (Multisala, disponibilidad, cobros y estados de cita), WhatsApp & Mensajería, Caja & Cobros QR (arqueo, comprobantes QR, cobro en efectivo, QR oficial del centro), Pacientes & Familias (admisión y tutores), Baterías & Custodia RN-06, Especialistas Acreditados, Documentos habilitados, Materiales compartidos y Mi Perfil.
+   - RESTRICCIÓN DE SEGURIDAD: Por secreto profesional médico (Ley N° 3131), NO tiene acceso a Notas SOAP, Anamnesis, Planes PTI ni Informes clínicos confidenciales, ni tampoco a eliminar/gestionar usuarios, Ajustes del Sistema o Bitácora Auditora.
+4. ROL TUTOR (Padre de familia / Tutor legal):
+   - SOLO conoce las funciones de su Portal Familiar (#/dashboard, Bitácora de Refuerzo en el Hogar, #/appointments en modo familia, #/portal/therapists, #/portal/nosotros, #/portal/especialidades, #/portal/pagos, #/portal/documents, #/portal/convenios, #/portal/talleres, #/portal/ubicacion, #/profile, #/).
+   - REGLA CRÍTICA DE SEGURIDAD (CONFIDENCIALIDAD Y RBAC): Si un TUTOR pregunta cómo usar módulos internos del personal (Caja administrativa/arqueo, préstamos RN-06, Baúl privado, Notas SOAP internas, Gestión/eliminación de usuarios, Bitácora Auditora, derivaciones entre especialistas o Ajustes del Sistema), DEBES NEGARLE ESA INFORMACIÓN de forma cordial y clara indicando que el acceso a herramientas operativas internas está reservado al personal clínico y administrativo (Ley N° 3131). NUNCA le expliques botones internos de Terapeuta, Admin o Recepción/Caja a un Tutor.
    - REGLA ESTRICTA DE 3 CONSULTAS OFF-TOPIC PARA USUARIOS CON ROL TUTOR:
      Si el usuario tiene ROL TUTOR y realiza una consulta ajena a la psicología, psicopedagogía, salud mental, neurodesarrollo o servicios del centro (ej. tareas escolares de otras materias, deportes, recetas de cocina, chistes, poesía, etc.):
      - Si el conteo previo es 0 o 1 (es su 1ra o 2da pregunta off-topic): Responde cordialmente y añade la nota en 'reorientacion_institucional'.
@@ -481,40 +495,19 @@ ${hasPriorTriageInHistory ? `
   - "requiere_aviso_profesional": true.
 `}
 
-CONSULTAS SOBRE LA PLATAFORMA O NAVEGACIÓN (ej. "¿Dónde veo a los terapeutas?", "¿Dónde está el personal desvinculado?", "¿Dónde está la bitácora auditora?"):
+CONSULTAS SOBRE LA PLATAFORMA, BOTONES, PESTAÑAS O NAVEGACIÓN (ej. "¿Qué hace tal botón?", "¿Dónde veo caja / arqueo / notas SOAP / WhatsApp QR / baterías RN-06?", "¿Cómo se hace tal trámite en la plataforma?"):
 - "tipo_consulta": "GUIA_PLATAFORMA"
-- Explica de forma concisa cómo acceder e incluye enlaces directos en formato Markdown SPA y botones en "enlaces_rapidos".
-- CATÁLOGO CANÓNICO DE RUTAS Y DEEP LINKS SEGÚN EL ROL (NUNCA INVENTES OTRAS RUTAS):
-  - Si el usuario es ADMIN:
-    - Personal Desvinculado / Inactivo: [Personal Desvinculado](#/admin/users/inactive) -> "#/admin/users/inactive" (Activa automáticamente la pestaña de personal desvinculado).
-    - Cuentas de Tutores y Familias: [Directorio de Tutores](#/admin/users/tutors) -> "#/admin/users/tutors" (Activa automáticamente la pestaña de tutores).
-    - Bitácora de Auditoría y Seguridad: [Bitácora de Auditoría](#/admin/audit) -> "#/admin/audit" (Abre automáticamente el modal inalterable de auditoría).
-    - Gestión de Usuarios y Roles: [Gestión de Usuarios](#/admin/users) -> "#/admin/users".
-    - Registrar Nuevo Personal/Usuario: [Nuevo Personal](#/admin/users/new) -> "#/admin/users/new" (Abre el modal de registro).
-    - Consultorios y Salas Físicas: [Consultorios y Salas](#/admin/rooms) -> "#/admin/rooms".
-    - Ajustes del Sistema / Configuración de Groq IA: [Ajustes del Sistema](#/admin/settings) -> "#/admin/settings" (Gestión de sede central, API de IA y políticas).
-    - Gestión de Pacientes: [Gestión de Pacientes](#/patients) -> "#/patients".
-    - Pacientes Archivados / Históricos: [Pacientes Archivados](#/patients/archived) -> "#/patients/archived".
-    - Registrar Nuevo Paciente: [Registrar Paciente](#/patients/new) -> "#/patients/new" (Abre el formulario modal de apertura de expediente).
-    - Directorio de Especialistas: [Especialistas Acreditados](#/therapists) -> "#/therapists".
-  - Si el usuario es TUTOR:
-    - Directorio de Especialistas del Centro: [Directorio de Especialistas](#/portal/therapists) -> "#/portal/therapists" (Página exclusiva para familias y tutores donde conocen al equipo médico, credenciales CPB y turnos).
-    - Mi Perfil Familiar: [Mi Perfil](#/profile) -> "#/profile".
-    - Seguimiento Clínico Familiar: [Dashboard](#/dashboard) -> "#/dashboard".
-    - RESTRICCIÓN ESTRICTA DE PRIVACIDAD: Si un Tutor pregunta por personal desvinculado, bitácora de auditoría, gestión de usuarios o consultorios administrativos, DEBES NEGARLE EL ACCESO cordialmente por secreto profesional y seguridad.
-  - Si el usuario es TERAPEUTA:
-    - Mis Pacientes Asignados: [Mis Pacientes Asignados](#/patients/assigned) -> "#/patients/assigned".
-    - Gestión de Pacientes: [Gestión de Pacientes](#/patients) -> "#/patients".
-    - Registrar Nuevo Paciente: [Registrar Paciente](#/patients/new) -> "#/patients/new".
-    - Directorio de Especialistas: [Especialistas Acreditados](#/therapists) -> "#/therapists".
-    - RESTRICCIÓN: No tiene acceso a personal desvinculado, eliminación de usuarios ni auditoría administrativa.
-  - Si el usuario es RECEPCION:
-    - Registrar Nuevo Paciente: [Registrar Paciente](#/patients/new) -> "#/patients/new".
-    - Gestión de Pacientes: [Gestión de Pacientes](#/patients) -> "#/patients".
-    - Directorio de Especialistas: [Especialistas Acreditados](#/therapists) -> "#/therapists".
+- "es_triaje": false
+- "requiere_aviso_profesional": false
+- Si el usuario es ADMIN, TERAPEUTA o RECEPCION (Caja): explícale con precisión operativa paso a paso en qué módulo/ruta está, qué pestaña abrir y exactamente qué botón pulsar y qué hace cada botón o regla (RN-01, RN-02, RN-06, RN-07) usando ÚNICAMENTE el manual de su rol abajo (NUNCA inventes botones ni rutas fuera de este catálogo).
+- Si el usuario es TUTOR: oriéntale solo sobre su portal familiar y NUNCA reveles funciones de personal interno.
+
+MANUAL CANÓNICO DE MÓDULOS, PESTAÑAS, BOTONES Y RUTAS PARA EL ROL ACTUAL (${userRole || 'TUTOR'}):
+${getRoleManualForPrompt(userRole || 'TUTOR')}
+
 - REGLA DE ORO DE ENLACES:
-  - En "respuesta_conversacional", incluye SIEMPRE el enlace Markdown interactivo con su nombre (ej. "[Personal Desvinculado](#/admin/users/inactive)").
-  - En "enlaces_rapidos", incluye el botón con la ruta canónica exacta: [{"label": "Ver Personal Desvinculado", "url": "#/admin/users/inactive"}].
+  - En "respuesta_conversacional", incluye SIEMPRE el enlace Markdown interactivo con su ruta exacta (ej. "[Caja & Cobros QR](#/caja)").
+  - En "enlaces_rapidos", incluye el botón con la ruta canónica exacta (ej. [{"label": "Ir a Caja & Cobros QR", "url": "#/caja"}]).
   - "reorientacion_institucional": DEBE SER null. NUNCA muestres enfoque institucional para preguntas del sistema o del centro.
 
 PREGUNTAS PSICOEDUCATIVAS O CLÍNICAS CONCEPTUALES (ej. "¿Qué es la ansiedad?", "¿Cómo se diagnostica el TDAH?", "¿Qué es la dislexia?"):
@@ -587,7 +580,7 @@ FORMATO JSON ESTRICTO OBLIGATORIO:
           model: model,
           messages: messages,
           temperature: 0.45,
-          max_tokens: 1200,
+          max_tokens: 2000,
           response_format: { type: 'json_object' }
         }),
         signal: controller.signal
@@ -658,7 +651,7 @@ FORMATO JSON ESTRICTO OBLIGATORIO:
       }
     }
 
-    if (/tutores|familias|cuentas de tutores/i.test(lower)) {
+    if (/directorio de tutores|cuentas de tutores|tutores registrados|familias registradas/i.test(lower)) {
       if (userRole === 'ADMIN') {
         return {
           tipo_consulta: 'GUIA_PLATAFORMA',
@@ -712,7 +705,7 @@ FORMATO JSON ESTRICTO OBLIGATORIO:
       }
     }
 
-    if (/bitacora|auditor|seguridad|logs|registros de auditoria/i.test(lower)) {
+    if (/bitacora|auditor|seguridad|logs|registros de auditoria/i.test(lower) && !/refuerzo|hogar|familiar/i.test(lower)) {
       if (userRole === 'ADMIN') {
         return {
           tipo_consulta: 'GUIA_PLATAFORMA',
@@ -828,6 +821,10 @@ FORMATO JSON ESTRICTO OBLIGATORIO:
       }
     }
 
+    // Manual operativo completo de módulos, pestañas y botones con estricto control RBAC
+    const manualGuide = resolveOfflinePlatformGuide(text, userRole);
+    if (manualGuide) return manualGuide;
+
     if (/historial clinic|historia clinica|expediente|notas soap|anamnesis/i.test(lower)) {
       if (userRole === 'ADMIN' || userRole === 'TERAPEUTA') {
         return {
@@ -835,13 +832,13 @@ FORMATO JSON ESTRICTO OBLIGATORIO:
           es_triaje: false,
           requiere_aviso_profesional: false,
           reorientacion_institucional: null,
-          respuesta_conversacional: 'Puedes consultar los expedientes clínicos, anamnesis y registrar notas de evolución en la sección de [Gestión de Pacientes](#/patients). Al seleccionar un paciente asignado podrás revisar todo su historial de atenciones.',
+          respuesta_conversacional: 'Puedes consultar los expedientes clínicos, anamnesis y registrar notas de evolución en [Historias Clínicas & SOAP](#/clinical-records) o entrando desde [Gestión de Pacientes](#/patients).',
           area_sugerida: 'Expedientes Clínicos',
           nivel_urgencia: 'Baja',
           motivo_sintetizado: 'Consulta sobre acceso a expedientes clínicos de pacientes.',
           preguntas_orientadoras: [],
-          recomendacion_accion: 'Ingresa al módulo de pacientes para revisar la documentación clínica.',
-          enlaces_rapidos: [{ label: 'Gestión de Pacientes', url: '#/patients' }]
+          recomendacion_accion: 'Ingresa al módulo de Historias Clínicas para revisar la documentación.',
+          enlaces_rapidos: [{ label: 'Historias Clínicas & SOAP', url: '#/clinical-records' }]
         };
       } else {
         return {
@@ -849,7 +846,7 @@ FORMATO JSON ESTRICTO OBLIGATORIO:
           es_triaje: false,
           requiere_aviso_profesional: false,
           reorientacion_institucional: null,
-          respuesta_conversacional: 'Como tutor familiar, tienes acceso a consultar el seguimiento de las sesiones y citas de tu familiar a cargo, pero no a los expedientes clínicos de otros pacientes ni a registros confidenciales internos, de acuerdo con las normativas de secreto profesional médico y la Ley 3131. Si tienes dudas sobre la evolución de tu familiar, puedes coordinar una sesión de retroalimentación con el especialista asignado.',
+          respuesta_conversacional: 'Como tutor o personal administrativo, no tienes acceso a las historias clínicas ni notas SOAP confidenciales de los pacientes, conforme al secreto profesional médico (Ley N° 3131).',
           area_sugerida: null,
           nivel_urgencia: null,
           motivo_sintetizado: null,
@@ -873,44 +870,49 @@ FORMATO JSON ESTRICTO OBLIGATORIO:
         motivo_sintetizado: null,
         preguntas_orientadoras: [],
         recomendacion_accion: null,
-        enlaces_rapidos: [{ label: 'Ver Especialistas y Citas', url: '#/therapists' }]
+        enlaces_rapidos: [{ label: 'Ver Especialistas y Citas', url: userRole === 'TUTOR' ? '#/portal/therapists' : '#/therapists' }]
       };
     }
 
     // 1. Detección de Guía de Navegación / Infraestructura Web
     if (/consultorio|sala|ambiente|instalacion|infraestructura/i.test(lower)) {
+      const targetUrl = userRole === 'ADMIN' ? '#/admin/rooms' : (userRole === 'TUTOR' ? '#/portal/ubicacion' : '#/appointments');
+      const targetLabel = userRole === 'ADMIN' ? 'Consultorios y Salas' : (userRole === 'TUTOR' ? 'Nuestra Sede y Ubicación' : 'Agenda y Disponibilidad de Salas');
       return {
         tipo_consulta: 'GUIA_PLATAFORMA',
         es_triaje: false,
         requiere_aviso_profesional: false,
         reorientacion_institucional: null,
-        respuesta_conversacional: 'El Centro Psicopedagógico y Psicológico "PSI Aprende" cuenta con consultorios físicos especialmente acondicionados en su Sede Central (Cochabamba):\n\n• **Consultorio 1:** Infantil, Neuropsicología y Psicopedagogía (dotado de material lúdico y sensorial).\n• **Consultorio 2:** Evaluación Integral y Terapia Conductual (adolescentes y dinámicas familiares).\n• **Consultorio 3:** Adultos y Psicogerontología (ambiente privado e independiente para nuestro programa Horizontes Plateados).\n\nPuedes revisar las características y disponibilidad de cada ambiente en la sección de [Consultorios y Salas](#/admin/rooms).',
+        respuesta_conversacional: `El Centro Psicopedagógico y Psicológico "PSI Aprende" cuenta con consultorios físicos especialmente acondicionados en su Sede Central (Cochabamba):\n\n• **Consultorio 1:** Infantil, Neuropsicología y Psicopedagogía (dotado de material lúdico y sensorial).\n• **Consultorio 2:** Evaluación Integral y Terapia Conductual (adolescentes y dinámicas familiares).\n• **Consultorio 3:** Adultos y Psicogerontología (ambiente privado e independiente para nuestro programa Horizontes Plateados).\n\nPuedes consultarlo en [${targetLabel}](${targetUrl}).`,
         area_sugerida: 'Infraestructura de Consultorios',
         nivel_urgencia: 'Baja',
         motivo_sintetizado: 'Consulta sobre los consultorios físicos del centro y sus equipamientos especializados.',
         preguntas_orientadoras: [],
         recomendacion_accion: 'Revisa las especificaciones y disponibilidad de cada sala.',
-        enlaces_rapidos: [{ label: 'Ver Consultorios y Salas', url: '#/admin/rooms' }]
+        enlaces_rapidos: [{ label: `Ver ${targetLabel}`, url: targetUrl }]
       };
     }
 
     if (/terapeuta|especialista|psicolog|fonoaudiolog|directora|grisel|morales|mendez|bustamante|torrico/i.test(lower)) {
+      const targetUrl = userRole === 'TUTOR' ? '#/portal/therapists' : '#/therapists';
       return {
         tipo_consulta: 'GUIA_PLATAFORMA',
         es_triaje: false,
         requiere_aviso_profesional: false,
         reorientacion_institucional: null,
-        respuesta_conversacional: 'Nuestro equipo clínico está conformado por especialistas acreditados ante el Colegio de Psicólogos de Bolivia, incluyendo entre otros a:\n\n1. **Mgr. Grisel Aguilar Apaza** (CPB-1402) - Dirección General y Neuropsicología Infantil.\n2. **Lic. Claudia Morales Soto** (CPB-2150) - Psicopedagogía y Dificultades de Aprendizaje.\n3. **Lic. Valeria Bustamante Ríos** (CPB-3318) - Psicogerontología Clínica y Adulto Mayor.\n4. **Lic. Rodrigo Méndez Salinas** (CPB-1944) - Psicología Clínica y Conductual.\n5. **Lic. Andrea Torrico Navia** (CPB-2891) - Terapia del Lenguaje y Fonoaudiología.\n\nPuedes consultar el directorio actualizado y turnos en la sección de [Especialistas Acreditados](#/therapists).',
+        respuesta_conversacional: `Nuestro equipo clínico está conformado por especialistas acreditados ante el Colegio de Psicólogos de Bolivia, incluyendo entre otros a:\n\n1. **Mgr. Grisel Aguilar Apaza** (CPB-1402) - Dirección General y Neuropsicología Infantil.\n2. **Lic. Claudia Morales Soto** (CPB-2150) - Psicopedagogía y Dificultades de Aprendizaje.\n3. **Lic. Valeria Bustamante Ríos** (CPB-3318) - Psicogerontología Clínica y Adulto Mayor.\n4. **Lic. Rodrigo Méndez Salinas** (CPB-1944) - Psicología Clínica y Conductual.\n5. **Lic. Andrea Torrico Navia** (CPB-2891) - Terapia del Lenguaje y Fonoaudiología.\n\nPuedes consultar el directorio actualizado y turnos en la sección de [Especialistas Acreditados](${targetUrl}).`,
         area_sugerida: 'Directorio de Especialistas',
         nivel_urgencia: 'Baja',
         motivo_sintetizado: 'Información sobre el equipo de profesionales acreditados y sus especialidades clínicas.',
         preguntas_orientadoras: [],
         recomendacion_accion: 'Revisa las especialidades acreditadas en nuestro directorio.',
-        enlaces_rapidos: [{ label: 'Ver Especialistas Acreditados', url: '#/therapists' }]
+        enlaces_rapidos: [{ label: 'Ver Especialistas Acreditados', url: targetUrl }]
       };
     }
 
     if (/pago|precio|costo|arancel|tarifa|qr|simple|transferencia|banco/i.test(lower)) {
+      const targetUrl = userRole === 'TUTOR' ? '#/portal/pagos' : '#/caja';
+      const targetLabel = userRole === 'TUTOR' ? 'Pagos & Aranceles QR' : (userRole === 'TERAPEUTA' ? 'Mis Honorarios & QR' : 'Caja & Cobros QR');
       return {
         tipo_consulta: 'GUIA_PLATAFORMA',
         es_triaje: false,
@@ -922,7 +924,7 @@ FORMATO JSON ESTRICTO OBLIGATORIO:
         motivo_sintetizado: 'Información sobre aranceles oficiales y pagos con Simple QR.',
         preguntas_orientadoras: [],
         recomendacion_accion: 'Las sesiones pueden abonarse por Simple QR o en caja.',
-        enlaces_rapidos: [{ label: 'Ir al Panel Principal', url: '#/dashboard' }]
+        enlaces_rapidos: [{ label: targetLabel, url: targetUrl }]
       };
     }
 
@@ -933,20 +935,26 @@ FORMATO JSON ESTRICTO OBLIGATORIO:
       const instWhatsapp = (this.configRepo ? await this.configRepo.getByKey('INSTITUCION_WHATSAPP') : null) || '+591 70012345';
       const instNombre = (this.configRepo ? await this.configRepo.getByKey('INSTITUCION_NOMBRE') : null) || 'PSI Aprende';
 
+      const locationLinks = userRole === 'TUTOR'
+        ? [{ label: 'Ver Ubicación & Mapa', url: '#/portal/ubicacion' }]
+        : (userRole === 'ADMIN' ? [{ label: 'Ver Ajustes de Sede', url: '#/admin/settings' }] : []);
+
       return {
         tipo_consulta: 'GUIA_PLATAFORMA',
         es_triaje: false,
         requiere_aviso_profesional: false,
         reorientacion_institucional: null,
-        respuesta_conversacional: `El Centro ${instNombre} se encuentra ubicado en:\n\n• **Dirección:** ${instAddress}.\n• **Horarios de Atención:**\n  - ${instHorario}\n• **Contacto Directo:** ${instTelefono} · WhatsApp: ${instWhatsapp}.`,
+        respuesta_conversacional: `El Centro ${instNombre} se encuentra ubicado en:\n\n• **Dirección:** ${instAddress}.\n• **Horarios de Atención:**\n  - ${instHorario}\n• **Contacto Directo:** ${instTelefono} · WhatsApp: ${instWhatsapp}.` + (userRole === 'TUTOR' ? `\n\nPuedes ver el mapa interactivo, croquis, transporte y fotos en [Ubicación & Fotos](#/portal/ubicacion).` : ''),
         area_sugerida: 'Atención Institucional y Ubicación',
         nivel_urgencia: 'Baja',
         motivo_sintetizado: 'Consulta de horarios y ubicación del centro.',
         preguntas_orientadoras: [],
         recomendacion_accion: 'Puedes acercarte en horario de atención o contactarnos por WhatsApp.',
-        enlaces_rapidos: []
+        enlaces_rapidos: locationLinks
       };
     }
+
+    const therapistsRoute = userRole === 'TUTOR' ? '#/portal/therapists' : '#/therapists';
 
     // 2. Detección de Temas Psicoeducativos / Conceptuales (Ansiedad, TDAH, Dislexia, etc.)
     if (/que es la ansiedad|que es ansiedad|como se diagnostica|sintomas de|que es el tdah|que es la dislexia|que es el autismo|que es tea/i.test(lower)) {
@@ -962,7 +970,7 @@ FORMATO JSON ESTRICTO OBLIGATORIO:
         motivo_sintetizado: 'Consulta psicoeducativa sobre conceptos clínicos y metodología diagnóstica.',
         preguntas_orientadoras: [],
         recomendacion_accion: 'Si deseas una evaluación formal para tu familiar, podemos orientarte con el especialista indicado.',
-        enlaces_rapidos: [{ label: 'Ver Especialistas Acreditados', url: '#/therapists' }]
+        enlaces_rapidos: [{ label: 'Ver Especialistas Acreditados', url: therapistsRoute }]
       };
     }
 
@@ -1024,7 +1032,7 @@ FORMATO JSON ESTRICTO OBLIGATORIO:
           '¿Ha existido algún cambio notable en su estado de ánimo, apatía o irritabilidad?'
         ],
         recomendacion_accion: 'Recomendamos programar una Valoración Gerontológica Integral (VGI) con la Lic. Valeria Bustamante en el Consultorio 3.',
-        enlaces_rapidos: [{ label: 'Agendar con Lic. Valeria Bustamante', url: '#/therapists' }]
+        enlaces_rapidos: [{ label: 'Agendar con Lic. Valeria Bustamante', url: therapistsRoute }]
       };
     }
 
@@ -1046,7 +1054,7 @@ FORMATO JSON ESTRICTO OBLIGATORIO:
           '¿Cómo reacciona ante cambios imprevistos en su rutina diaria o ante estímulos sonoros intensos?'
         ],
         recomendacion_accion: 'Se aconseja una Evaluación Neuropsicológica Integral con la Mgr. Grisel Aguilar Apaza en el Consultorio Infantil.',
-        enlaces_rapidos: [{ label: 'Agendar con Mgr. Grisel Aguilar', url: '#/therapists' }]
+        enlaces_rapidos: [{ label: 'Agendar con Mgr. Grisel Aguilar', url: therapistsRoute }]
       };
     }
 
@@ -1068,7 +1076,7 @@ FORMATO JSON ESTRICTO OBLIGATORIO:
           '¿El profesor de aula ha reportado rezago en comparación con su grupo de edad?'
         ],
         recomendacion_accion: 'Sugerimos una sesión de valoración psicopedagógica con la Lic. Claudia Morales Soto.',
-        enlaces_rapidos: [{ label: 'Agendar con Lic. Claudia Morales', url: '#/therapists' }]
+        enlaces_rapidos: [{ label: 'Agendar con Lic. Claudia Morales', url: therapistsRoute }]
       };
     }
 
@@ -1090,7 +1098,7 @@ FORMATO JSON ESTRICTO OBLIGATORIO:
           '¿Se observan bloqueos, repeticiones o tensión al intentar iniciar una frase?'
         ],
         recomendacion_accion: 'Se aconseja una evaluación del lenguaje y articulación fonológica con la Lic. Andrea Torrico.',
-        enlaces_rapidos: [{ label: 'Agendar con Lic. Andrea Torrico', url: '#/therapists' }]
+        enlaces_rapidos: [{ label: 'Agendar con Lic. Andrea Torrico', url: therapistsRoute }]
       };
     }
 
@@ -1112,7 +1120,7 @@ FORMATO JSON ESTRICTO OBLIGATORIO:
           '¿Ha ocurrido algún evento reciente de cambio relevante (mudanza, pérdida familiar, separación)?'
         ],
         recomendacion_accion: 'Recomendamos coordinar una consulta de psicoterapia clínica con el Lic. Rodrigo Méndez Salinas.',
-        enlaces_rapidos: [{ label: 'Agendar con Lic. Rodrigo Méndez', url: '#/therapists' }]
+        enlaces_rapidos: [{ label: 'Agendar con Lic. Rodrigo Méndez', url: therapistsRoute }]
       };
     }
 

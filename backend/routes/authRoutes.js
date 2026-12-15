@@ -70,7 +70,7 @@ const validateLogin = (body) => {
 };
 
 // Validación de DTO para Registro Público
-const validateRegister = (body) => {
+const validateRegister = (body = {}) => {
   const errors = {};
   if (!Validators.isNonEmptyString(body.nombre_completo) || body.nombre_completo.trim().length < 3) {
     errors.nombre_completo = 'Debe ingresar sus nombres y apellidos completos.';
@@ -81,14 +81,22 @@ const validateRegister = (body) => {
   if (!Validators.isNonEmptyString(body.password) || body.password.length < 8) {
     errors.password = 'La contraseña debe tener un mínimo de 8 caracteres.';
   }
+  const allowedRegTypes = ['TUTOR_MENOR', 'PACIENTE_ADULTO', 'TUTOR'];
+  const cleanType = allowedRegTypes.includes(body.tipo_registro) ? body.tipo_registro : 'TUTOR_MENOR';
   return {
     isValid: Object.keys(errors).length === 0,
     errors,
     sanitizedData: {
+      tipo_registro: cleanType,
       nombre_completo: body.nombre_completo ? body.nombre_completo.trim() : '',
+      ci: body.ci ? String(body.ci).trim().slice(0, 30) : null,
       email: body.email ? body.email.trim().toLowerCase() : '',
       password: body.password,
-      telefono: body.telefono ? body.telefono.trim() : ''
+      telefono: body.telefono ? String(body.telefono).trim().slice(0, 30) : '',
+      parentesco: body.parentesco ? String(body.parentesco).trim().slice(0, 40) : 'TUTOR_LEGAL',
+      fecha_nacimiento: body.fecha_nacimiento ? String(body.fecha_nacimiento).trim().slice(0, 20) : null,
+      menor_nombre: body.menor_nombre ? String(body.menor_nombre).trim().slice(0, 120) : null,
+      menor_fecha_nacimiento: body.menor_fecha_nacimiento ? String(body.menor_fecha_nacimiento).trim().slice(0, 20) : null
     }
   };
 };

@@ -1714,13 +1714,14 @@ export class DashboardView {
 
       try {
         await apiClient.post('/clinical-records/portal/family-checkin', {
-          meta_id: metaId,
-          paciente_id: patientId,
-          nivel_respuesta: nivel,
-          observaciones: obs
+          metaId,
+          pacienteId: patientId,
+          nivelRespuesta: nivel,
+          observacionHogar: obs
         });
         Toast.success('¡Registro guardado con éxito! Tu terapeuta podrá revisarlo.');
         closeModal();
+        await this.render();
       } catch (err) {
         Toast.error('Error al registrar práctica: ' + err.message);
       }

@@ -456,23 +456,23 @@ export class BatteryInventoryView {
 
                     <td style="padding: 1rem 1.25rem;">
                       <div style="font-weight: 700; color: var(--brand-navy);">${this.escapeHtml(loan.bateria_nombre)}</div>
-                      <div style="font-size: 0.75rem; color: var(--soft-purple-primary); font-family: monospace;">${this.escapeHtml(loan.bateria_codigo)}</div>
+                      <div style="font-size: 0.75rem; color: var(--soft-purple-primary); font-family: monospace;">${this.escapeHtml(loan.codigo_patrimonial || loan.bateria_codigo || '')}</div>
                     </td>
 
                     <td style="padding: 1rem 1.25rem;">
-                      <div style="font-weight: 600; color: var(--brand-navy);">${this.escapeHtml(loan.terapeuta_nombre)}</div>
+                      <div style="font-weight: 600; color: var(--brand-navy);">${this.escapeHtml(loan.terapeuta_nombre || `${loan.terapeuta_nombres || ''} ${loan.terapeuta_apellidos || ''}`.trim() || 'Especialista')}</div>
                       <div style="font-size: 0.75rem; color: var(--text-secondary);">${this.escapeHtml(loan.terapeuta_especialidad || 'Especialista')}</div>
                     </td>
 
                     <td style="padding: 1rem 1.25rem;">
                       <span class="soft-badge" style="background: #FAF9FD; border: 1px solid var(--soft-border-card-inner, #E2DCF0); color: var(--brand-navy); font-size: 0.78rem;">
-                        ${this.escapeHtml(loan.sala_nombre || 'Consultorio General')}
+                        ${this.escapeHtml(loan.ambiente_nombre || loan.sala_nombre || 'Consultorio General')}
                       </span>
                     </td>
 
                     <td style="padding: 1rem 1.25rem; font-size: 0.82rem;">
-                      <div>Salida: <strong>${this.formatDateTime(loan.fecha_prestamo)}</strong></div>
-                      <div style="color: var(--text-secondary); margin-top: 0.15rem;">Retorno estimado: ${this.formatDateTime(loan.fecha_devolucion_esperada)}</div>
+                      <div>Salida: <strong>${this.formatDateTime(loan.fecha_salida || loan.fecha_prestamo)}</strong></div>
+                      <div style="color: var(--text-secondary); margin-top: 0.15rem;">Retorno estimado: ${this.formatDateTime(loan.fecha_retorno_esperada || loan.fecha_devolucion_esperada)}</div>
                     </td>
 
                     <td style="padding: 1rem 1.25rem;">
@@ -489,8 +489,8 @@ export class BatteryInventoryView {
 
                     <td style="padding: 1rem 1.25rem; font-size: 0.82rem;">
                       ${isDevuelto ? `
-                        <span style="font-weight: 700; color: ${loan.condicion_devolucion === 'EXCELENTE' ? 'var(--soft-emerald-dark)' : '#B45309'};">
-                          ${this.escapeHtml(loan.condicion_devolucion || 'VERIFICADO')}
+                        <span style="font-weight: 700; color: ${(loan.estado_devolucion || loan.condicion_devolucion) === 'EXCELENTE' ? 'var(--soft-emerald-dark)' : '#B45309'};">
+                          ${this.escapeHtml(loan.estado_devolucion || loan.condicion_devolucion || 'VERIFICADO')}
                         </span>
                         <div style="font-size: 0.74rem; color: var(--text-secondary); margin-top: 0.15rem;">
                           Recep: ${this.escapeHtml(loan.registrado_por_nombre || 'Recepción')}
@@ -765,7 +765,7 @@ export class BatteryInventoryView {
               <div id="preview-battery-container" style="text-align: center; font-size: 0.82rem; color: var(--text-secondary);">
                 ${currentImageUrl ? this.renderUploadPreviewHtml(currentImageUrl) : `
                   <div style="padding: 1rem; border: 1px dashed var(--soft-border-card-inner, #E2DCF0); border-radius: 8px; background: #FFFFFF;">
-                    No hay imagen ni documento adjunto actualmente. Formatos admitidos: JPG, PNG, WEBP o PDF escaneado (máx. 15MB).
+                    No hay imagen ni documento adjunto actualmente. Formatos admitidos: JPG, PNG, WEBP o PDF escaneado (máx. 4MB).
                   </div>
                 `}
               </div>

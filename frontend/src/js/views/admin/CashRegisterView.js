@@ -644,11 +644,15 @@ export class CashRegisterView {
               <div>
                 <select id="filter-therapist" class="form-input" style="padding: 0.45rem 0.85rem; font-size: 0.84rem; border-radius: 9999px; border: 1px solid var(--soft-border-card-inner, #E2DCF0); background: #FAF9FD;">
                   <option value="ALL" ${this.currentFilterTherapist === 'ALL' ? 'selected' : ''}>Todos los Terapeutas</option>
-                  ${this.therapists.map(t => `
+                  ${this.therapists.map(t => {
+                    const therapistDisplayName = t.nombre_completo || t.nombre || `${t.nombres || ''} ${t.apellidos || ''}`.trim() || 'Especialista';
+                    const therapistSpec = t.especialidad_nombre || t.especialidad || 'Especialista';
+                    return `
                     <option value="${t.id}" ${String(this.currentFilterTherapist) === String(t.id) ? 'selected' : ''}>
-                      ${this.escapeHtml(t.nombre_completo || t.nombre)} (${this.escapeHtml(t.especialidad || 'Especialista')})
+                      ${this.escapeHtml(therapistDisplayName)} (${this.escapeHtml(therapistSpec)})
                     </option>
-                  `).join('')}
+                  `;
+                  }).join('')}
                 </select>
               </div>
             ` : ''}
@@ -812,7 +816,7 @@ export class CashRegisterView {
             ` : ''}
 
             ${(isAdminOrReception || isTherapist) && item.estado === 'PENDIENTE' ? `
-              <button type="button" class="btn-quick-cash soft-btn soft-btn-lvl-2" data-appointment-id="${item.cita_id}" data-amount="${item.monto}" title="Registrar Cobro en Efectivo" style="padding: 0.35rem 0.75rem; font-size: 0.78rem;">
+              <button type="button" class="btn-quick-cash soft-btn soft-btn-lvl-2" data-appointment-id="${item.cita_id || ''}" data-payment-id="${item.id}" data-amount="${item.monto}" title="Registrar Cobro en Efectivo" style="padding: 0.35rem 0.75rem; font-size: 0.78rem;">
                 ${Icons.wallet(14, 'currentColor')}
                 <span>Cobro Efectivo</span>
               </button>
@@ -1090,9 +1094,9 @@ export class CashRegisterView {
           <form id="form-upload-qr-image" style="margin-bottom: 1.75rem; border-bottom: 1px solid var(--soft-divider, #EAE5F5); padding-bottom: 1.5rem;">
             <div class="form-group" style="margin-bottom: 1rem;">
               <label class="form-label" style="font-weight: 600; font-size: 0.85rem; color: var(--brand-navy);">
-                Archivo de Imagen del QR Oficial (JPG, PNG o SVG):
+                Archivo de Imagen del QR Oficial (JPG, PNG o WEBP):
               </label>
-              <input type="file" id="input-qr-file" class="form-input" accept="image/png,image/jpeg,image/svg+xml" required style="padding: 0.5rem; font-size: 0.85rem; border: 1px solid var(--soft-border-card-inner, #E2DCF0); border-radius: 8px; width: 100%;" />
+              <input type="file" id="input-qr-file" class="form-input" accept="image/png,image/jpeg,image/webp" required style="padding: 0.5rem; font-size: 0.85rem; border: 1px solid var(--soft-border-card-inner, #E2DCF0); border-radius: 8px; width: 100%;" />
             </div>
 
             <button type="submit" id="btn-submit-qr-file" class="soft-btn soft-btn-lvl-1" style="font-size: 0.88rem;">
@@ -1280,9 +1284,10 @@ export class CashRegisterView {
 
     document.querySelectorAll('.btn-quick-cash').forEach(btn => {
       btn.addEventListener('click', (e) => {
-        const appointmentId = e.currentTarget.getAttribute('data-appointment-id');
+        const appointmentId = e.currentTarget.getAttribute('data-appointment-id') || null;
+        const paymentId = e.currentTarget.getAttribute('data-payment-id') || null;
         const amount = e.currentTarget.getAttribute('data-amount');
-        this.openCashPaymentModal(appointmentId, amount);
+        this.openCashPaymentModal(appointmentId, amount, paymentId);
       });
     });
 
@@ -2014,12 +2019,29 @@ export class CashRegisterView {
                   <option value="">-- Seleccionar Paciente --</option>
                   ${patients.map(p => {
                     const tutorInfo = p.tutor_nombres ? ` · Tutor: ${this.escapeHtml(p.tutor_nombres)} ${this.escapeHtml(p.tutor_apellidos || '')}` : '';
-                    return `<option value="${p.id}" data-patient-name="${this.escapeHtml(p.nombres)} ${this.escapeHtml(p.apellidos || '')}">
+                    return `<option value="${p.id}" data-therapist-id="${p.terapeuta_id || ''}" data-patient-name="${this.escapeHtml(p.nombres)} ${this.escapeHtml(p.apellidos || '')}">
                       ${this.escapeHtml(p.nombres)} ${this.escapeHtml(p.apellidos || '')} (${this.escapeHtml(p.codigo_expediente || 'EXP')})${tutorInfo}
                     </option>`;
                   }).join('')}
                 </select>
               </div>
+
+              ${user?.rol !== 'TERAPEUTA' ? `
+                <!-- SELECTOR DE TERAPEUTA EMISOR (OBLIGATORIO PARA ADMIN / RECEPCIÓN) -->
+                <div class="form-group" style="margin-bottom: 1rem;">
+                  <label class="form-label" style="font-size: 0.82rem; font-weight: 700; color: var(--brand-navy); margin-bottom: 0.35rem; display: block;">
+                    Especialista Emisor / QR de Cobro: <span style="color: #DC2626;">*</span>
+                  </label>
+                  <select id="emit-pay-therapist" class="form-input" required style="width: 100%; padding: 0.5rem 0.75rem; font-size: 0.88rem; border: 1px solid var(--soft-border-card-inner, #E2DCF0); border-radius: 8px; box-sizing: border-box;">
+                    <option value="">-- Seleccionar Especialista --</option>
+                    ${this.therapists.map(t => {
+                      const tName = t.nombre_completo || t.nombre || `${t.nombres || ''} ${t.apellidos || ''}`.trim() || 'Especialista';
+                      const tSpec = t.especialidad_nombre || t.especialidad || 'Especialista';
+                      return `<option value="${t.id}">${this.escapeHtml(tName)} (${this.escapeHtml(tSpec)})</option>`;
+                    }).join('')}
+                  </select>
+                </div>
+              ` : ''}
 
               <!-- SELECTOR DE SERVICIO CLINICO / TARIFARIO -->
               <div class="form-group" style="margin-bottom: 1rem;">
@@ -2087,6 +2109,7 @@ export class CashRegisterView {
       });
 
       const patientSelect = document.getElementById('emit-pay-patient');
+      const therapistSelect = document.getElementById('emit-pay-therapist');
       const serviceSelect = document.getElementById('emit-pay-service');
       const amountInput = document.getElementById('emit-pay-amount');
       const messageTextarea = document.getElementById('emit-pay-message');
@@ -2105,6 +2128,10 @@ export class CashRegisterView {
       });
 
       patientSelect.addEventListener('change', () => {
+        const defaultTherapistId = patientSelect.selectedOptions[0]?.getAttribute('data-therapist-id');
+        if (therapistSelect && defaultTherapistId) {
+          therapistSelect.value = defaultTherapistId;
+        }
         updateMessage();
       });
 
@@ -2119,12 +2146,17 @@ export class CashRegisterView {
           Toast.error('Por favor seleccione al paciente a cobrar.');
           return;
         }
+        if (therapistSelect && !therapistSelect.value) {
+          Toast.error('Por favor seleccione al especialista emisor.');
+          return;
+        }
 
         const payload = {
           paciente_id: Number(pacienteId),
           servicio_nombre: serviceSelect.value,
           monto_bob: Number(amountInput.value) || baseFee,
-          mensaje_tutor: messageTextarea.value.trim()
+          mensaje_tutor: messageTextarea.value.trim(),
+          ...(therapistSelect?.value ? { terapeuta_id: Number(therapistSelect.value) } : {})
         };
 
         const submitBtn = document.getElementById('btn-submit-emit');
@@ -2441,7 +2473,8 @@ export class CashRegisterView {
   }
 
   // MODAL REGISTRO DE COBRO EN EFECTIVO (ADMIN / RECEPCIÓN / TERAPEUTA)
-  openCashPaymentModal(preselectedAppointmentId = null, preselectedAmount = null) {
+  openCashPaymentModal(preselectedAppointmentId = null, preselectedAmount = null, preselectedPaymentId = null) {
+    const isDirectPaymentOnly = !preselectedAppointmentId && Boolean(preselectedPaymentId);
     const modalContainer = document.getElementById('modal-container-cash');
     modalContainer.innerHTML = `
       <div class="modal-backdrop active" style="position: fixed; inset: 0; background: rgba(30, 27, 75, 0.45); backdrop-filter: blur(4px); display: flex; align-items: center; justify-content: center; z-index: 9999; padding: 1rem;">
@@ -2455,10 +2488,17 @@ export class CashRegisterView {
           </div>
 
           <form id="form-cash-register">
-            <div class="form-group" style="margin-bottom: 1rem;">
-              <label class="form-label" style="font-size: 0.82rem; font-weight: 600;">ID de la Cita Médica / Consulta:</label>
-              <input type="number" min="1" step="1" id="cash-appointment-id" class="form-input" value="${preselectedAppointmentId || ''}" placeholder="Ej: 101" required style="border: 1px solid var(--soft-border-card-inner, #E2DCF0); border-radius: 8px; padding: 0.5rem 0.75rem; font-size: 0.85rem; width: 100%;" />
-            </div>
+            ${isDirectPaymentOnly ? `
+              <div class="form-group" style="margin-bottom: 1rem;">
+                <label class="form-label" style="font-size: 0.82rem; font-weight: 600;">Orden de Cobro Directa:</label>
+                <input type="text" class="form-input" value="Solicitud de Cobro #${preselectedPaymentId} (Sin cita asociada)" readonly style="background: #FAF9FD; color: var(--brand-navy); font-weight: 700; border: 1px solid var(--soft-border-card-inner, #E2DCF0); border-radius: 8px; padding: 0.5rem 0.75rem; font-size: 0.85rem; width: 100%;" />
+              </div>
+            ` : `
+              <div class="form-group" style="margin-bottom: 1rem;">
+                <label class="form-label" style="font-size: 0.82rem; font-weight: 600;">ID de la Cita Médica / Consulta:</label>
+                <input type="number" min="1" step="1" id="cash-appointment-id" class="form-input" value="${preselectedAppointmentId || ''}" placeholder="Ej: 101" required style="border: 1px solid var(--soft-border-card-inner, #E2DCF0); border-radius: 8px; padding: 0.5rem 0.75rem; font-size: 0.85rem; width: 100%;" />
+              </div>
+            `}
 
             <div class="form-group" style="margin-bottom: 1rem;">
               <label class="form-label" style="font-size: 0.82rem; font-weight: 600;">Monto Percibido en Efectivo (Bs.):</label>
@@ -2488,13 +2528,13 @@ export class CashRegisterView {
 
     document.getElementById('form-cash-register')?.addEventListener('submit', async (e) => {
       e.preventDefault();
-      const apptId = document.getElementById('cash-appointment-id').value.trim();
+      const apptId = document.getElementById('cash-appointment-id')?.value.trim() || '';
       const monto = document.getElementById('cash-amount').value.trim();
       const notas = document.getElementById('cash-notes').value.trim();
 
       const apptNum = Number(apptId);
       const montoNum = Number(monto);
-      if (!Number.isInteger(apptNum) || apptNum <= 0) {
+      if (!isDirectPaymentOnly && (!Number.isInteger(apptNum) || apptNum <= 0)) {
         Toast.error('El ID de la cita debe ser un número entero positivo.');
         return;
       }
@@ -2507,7 +2547,10 @@ export class CashRegisterView {
       if (submitBtn) submitBtn.disabled = true;
 
       try {
-        await apiClient.post(`/payments/cash/${apptId}`, {
+        const cashEndpoint = isDirectPaymentOnly
+          ? `/payments/${preselectedPaymentId}/cash`
+          : `/payments/cash/${apptId}`;
+        await apiClient.post(cashEndpoint, {
           monto: Number(monto),
           observaciones: notas
         });
@@ -2569,7 +2612,7 @@ export class CashRegisterView {
                 <td style="padding: 0.75rem;">
                   <div style="font-weight: 600; color: var(--brand-navy);">${this.escapeHtml(payment.servicio_nombre || 'Consulta Clínica Especializada')}</div>
                   <div style="font-size: 0.76rem; color: var(--text-secondary); margin-top: 0.15rem;">
-                    Método: ${payment.metodo_pago === 'QR_BANCO' ? 'Transferencia QR Institucional' : 'Efectivo en Consultorio'}
+                    Método: ${['QR_SIMPLE', 'QR_BANCO'].includes(payment.metodo_pago) ? 'Transferencia QR Institucional' : 'Efectivo en Consultorio'}
                     ${payment.numero_transaccion ? ` · Ref: ${this.escapeHtml(payment.numero_transaccion)}` : ''}
                   </div>
                 </td>
@@ -2591,7 +2634,7 @@ export class CashRegisterView {
             <div>
               <div style="height: 55px;"></div>
               <div style="border-top: 1px solid #CBD5E1; padding-top: 0.35rem; font-weight: 600; color: var(--brand-navy);">
-                ${this.escapeHtml(payment.aprobado_por_nombre || 'Caja / Recepción')}
+                ${this.escapeHtml(payment.verificado_por_nombre || payment.aprobado_por_nombre || 'Caja / Recepción')}
               </div>
               <div style="color: var(--text-secondary); font-size: 0.72rem;">Validado y Asentado en Caja</div>
             </div>
@@ -2674,7 +2717,7 @@ export class CashRegisterView {
               <td style="padding: 8px;">
                 <div style="font-weight: 700; color: #0F172A;">${this.escapeHtml(payment.servicio_nombre || 'Consulta Clínica Especializada')}</div>
                 <div style="font-size: 7.4pt; color: #64748B; margin-top: 2px;">
-                  Método: ${payment.metodo_pago === 'QR_BANCO' ? 'Transferencia QR Institucional' : 'Efectivo en Consultorio'}
+                  Método: ${['QR_SIMPLE', 'QR_BANCO'].includes(payment.metodo_pago) ? 'Transferencia QR Institucional' : 'Efectivo en Consultorio'}
                   ${payment.numero_transaccion ? ` · Ref: ${this.escapeHtml(payment.numero_transaccion)}` : ''}
                 </div>
               </td>
@@ -2699,7 +2742,7 @@ export class CashRegisterView {
                 <!-- Espacio vertical despejado para firma y sello manual -->
                 <div style="height: 58px;"></div>
                 <div style="border-top: 1.5px solid #27345F; padding-top: 4px;">
-                  <strong style="color: #0F172A; font-size: 8.5pt;">${this.escapeHtml(payment.aprobado_por_nombre || 'Caja / Recepción')}</strong>
+                  <strong style="color: #0F172A; font-size: 8.5pt;">${this.escapeHtml(payment.verificado_por_nombre || payment.aprobado_por_nombre || 'Caja / Recepción')}</strong>
                   <div style="color: #64748B; font-size: 7.2pt; margin-top: 1px;">Validado y Asentado en Caja</div>
                   <div style="color: #94A3B8; font-size: 6.8pt;">Centro "PSI Aprende"</div>
                 </div>

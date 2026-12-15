@@ -479,6 +479,45 @@ export class SqlitePaymentRepository extends IPaymentRepository {
     return this.getPaymentById(id);
   }
 
+  async settlePendingPaymentAsCash(paymentId, payload) {
+    const nowBo = getBoliviaNowSqlString();
+    const tx = this.db.transaction(() => {
+      const current = this.db.prepare(`SELECT id, estado FROM pagos_citas WHERE id = ?`).get(paymentId);
+      if (!current) {
+        throw AppError.notFound(`Pago con ID ${paymentId} no encontrado.`);
+      }
+      if (current.estado === 'VERIFICADO' || current.estado === 'COMPLETADO') {
+        throw AppError.conflict('Este pago ya fue verificado y acreditado anteriormente.');
+      }
+      this.db.prepare(`
+        UPDATE pagos_citas
+        SET
+          monto_bob = ?,
+          metodo_pago = 'EFECTIVO',
+          estado = 'VERIFICADO',
+          numero_transaccion = ?,
+          observaciones = COALESCE(?, observaciones),
+          motivo_rechazo = NULL,
+          verificado_por_usuario_id = ?,
+          fecha_pago = ?,
+          fecha_verificacion = ?,
+          updated_at = ?
+        WHERE id = ?
+      `).run(
+        payload.monto_bob,
+        payload.numero_transaccion,
+        payload.observaciones,
+        payload.verificado_por_usuario_id,
+        payload.fecha_pago || nowBo,
+        nowBo,
+        nowBo,
+        paymentId
+      );
+    });
+    tx.immediate();
+    return this.getPaymentById(paymentId);
+  }
+
   async getCashSummary(filters = {}) {
     let whereSql = 'WHERE 1=1';
     const params = [];

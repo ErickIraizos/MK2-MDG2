@@ -259,8 +259,8 @@ export class AppointmentsView {
             <!-- Modos de Vista Dinámicos según Rol -->
             <div class="soft-segmented-bar" style="padding: 0.35rem; gap: 0.4rem;">
               
-              <!-- Modo Mes Completo (Predeterminado para ADMIN y RECEPCION) -->
-              ${['ADMIN', 'RECEPCION'].includes(this.userRole) ? `
+              <!-- Modo Mes Completo (ADMIN, RECEPCION y TUTOR) -->
+              ${['ADMIN', 'RECEPCION', 'TUTOR'].includes(this.userRole) ? `
                 <button id="btn-view-month" type="button" class="soft-btn soft-btn-sm ${this.viewMode === 'MONTH' ? 'soft-btn-lvl-1' : 'soft-btn-lvl-1-muted'}">
                   ${Icons.calendar(15, this.viewMode === 'MONTH' ? '#FFFFFF' : 'var(--soft-purple-primary)')}
                   <span>Mes</span>
@@ -309,7 +309,7 @@ export class AppointmentsView {
               <!-- TERAPEUTA: Bloqueado a sus propios pacientes por secreto profesional -->
               <div style="flex: 1.5; min-width: min(100%, 250px); display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.6rem 0.95rem; background: var(--soft-lavender-surface); border: 1px solid var(--soft-border-card-inner); border-radius: 14px; font-size: 0.84rem; font-weight: 700; color: var(--soft-text-title); box-sizing: border-box;">
                 <span style="color: var(--soft-purple-primary); display: inline-flex;">${Icons.therapist(15)}</span>
-                <span>Sus Pacientes Asignados (${this.escapeHtml(this.user?.nombres || 'Terapeuta')})</span>
+                <span>Sus Pacientes Asignados (${this.escapeHtml(this.user?.nombre_completo || this.user?.nombres || 'Terapeuta')})</span>
               </div>
             ` : isTutor ? `
               <!-- TUTOR MULTI-HIJO: Selector opcional para filtrar entre sus hijos tutelados -->
@@ -1090,7 +1090,7 @@ export class AppointmentsView {
           ${dayAppointments.map(apt => {
             const startTime = this.formatTime(apt.fecha_hora_inicio);
             const endTime = this.formatTime(apt.fecha_hora_fin);
-            const tutorPhone = apt.tutor_telefono || apt.paciente_telefono;
+            const tutorPhone = apt.tutor_whatsapp || apt.tutor_telefono || apt.paciente_telefono;
             const cleanPhone = tutorPhone ? tutorPhone.replace(/[^\d]/g, '') : '';
 
             return `

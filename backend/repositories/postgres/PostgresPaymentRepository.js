@@ -184,6 +184,51 @@ export class PostgresPaymentRepository extends IPaymentRepository {
     return this.getPaymentById(paymentId);
   }
 
+  async settlePendingPaymentAsCash(paymentId, payload) {
+    const nowBo = getBoliviaNowSqlString();
+    await PostgresConnection.transaction(async (client) => {
+      const { rows } = await client.query(
+        `SELECT id, estado FROM pagos_citas WHERE id = $1 FOR UPDATE`,
+        [paymentId]
+      );
+      const current = rows[0];
+      if (!current) {
+        throw AppError.notFound(`Pago con ID ${paymentId} no encontrado.`);
+      }
+      if (current.estado === 'VERIFICADO' || current.estado === 'COMPLETADO') {
+        throw AppError.conflict('Este pago ya fue verificado y acreditado anteriormente.');
+      }
+
+      await client.query(
+        `UPDATE pagos_citas
+         SET
+           monto_bob = $1,
+           metodo_pago = 'EFECTIVO',
+           estado = 'VERIFICADO',
+           numero_transaccion = $2,
+           observaciones = COALESCE($3, observaciones),
+           motivo_rechazo = NULL,
+           verificado_por_usuario_id = $4,
+           fecha_pago = $5,
+           fecha_verificacion = $6,
+           updated_at = $7
+         WHERE id = $8`,
+        [
+          payload.monto_bob,
+          payload.numero_transaccion,
+          payload.observaciones,
+          payload.verificado_por_usuario_id,
+          payload.fecha_pago || nowBo,
+          nowBo,
+          nowBo,
+          paymentId
+        ]
+      );
+    });
+
+    return this.getPaymentById(paymentId);
+  }
+
   async findConflictingTransaction(numeroTransaccion, excludePaymentId = null) {
     const clean = String(numeroTransaccion || '').trim();
     if (!clean) return null;

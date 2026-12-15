@@ -3176,7 +3176,7 @@ La presente acta legal acredita el pleno conocimiento y consentimiento informado
 
               <div style="margin-bottom: 1rem;">
                 <label class="soft-label">Antecedentes Madurativos o Historial Relevante</label>
-                <textarea name="antecedentes_relevantes" rows="2" class="soft-textarea" placeholder="Antecedentes médicos, escolares o perinatales relevantes...">${this.anamnesis ? (this.anamnesis.antecedentes_personales || '') : ''}</textarea>
+                <textarea name="antecedentes_relevantes" rows="2" class="soft-textarea" placeholder="Antecedentes médicos, escolares o perinatales relevantes...">${this.anamnesis ? [this.anamnesis.antecedentes_personales, this.anamnesis.antecedentes_perinatales, this.anamnesis.desarrollo_motor_lenguaje, this.anamnesis.antecedentes_medicos, this.anamnesis.antecedentes_familiares].filter(Boolean).join(' · ') : ''}</textarea>
               </div>
 
               <!-- BATERÍAS NEUROPSICOLÓGICAS (SELECTOR DINÁMICO) -->

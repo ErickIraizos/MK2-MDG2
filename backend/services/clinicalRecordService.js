@@ -703,11 +703,17 @@ Por favor, estructura estos apuntes en formato formal SOAP manteniendo total ver
       throw AppError.forbidden('Solo los tutores legales pueden registrar prácticas en el hogar.');
     }
 
+    const parsedMetaId = Number(metaId);
+    const parsedPatientId = Number(pacienteId);
+    if (!Number.isInteger(parsedMetaId) || parsedMetaId <= 0 || !Number.isInteger(parsedPatientId) || parsedPatientId <= 0) {
+      throw AppError.badRequest('Debe especificar una meta terapéutica y un paciente válidos.');
+    }
+
     const tutor = await this.recordRepo.getTutorIdByUserId(currentUser.id);
     if (!tutor) throw AppError.forbidden('Perfil de tutor legal no encontrado.');
 
     // Validar vinculación tutor-paciente
-    const relation = await this.recordRepo.checkTutorPatientRelation(pacienteId, currentUser.id);
+    const relation = await this.recordRepo.checkTutorPatientRelation(parsedPatientId, currentUser.id);
 
     if (!relation) {
       throw AppError.forbidden('No tiene autorización sobre este expediente familiar.');
@@ -718,16 +724,16 @@ Por favor, estructura estos apuntes en formato formal SOAP manteniendo total ver
     }
 
     const record = await this.recordRepo.createHomePracticeCheckin({
-      metaId: Number(metaId),
-      pacienteId: Number(pacienteId),
+      metaId: parsedMetaId,
+      pacienteId: parsedPatientId,
       tutorId: tutor.id,
       nivelRespuesta,
       observacionHogar
     });
 
     await this._audit(currentUser.id, 'CHECKIN_FAMILIAR_REGISTRADO', 'PORTAL_FAMILIAR', {
-      meta_id: metaId,
-      paciente_id: pacienteId,
+      meta_id: parsedMetaId,
+      paciente_id: parsedPatientId,
       nivel: nivelRespuesta
     });
 

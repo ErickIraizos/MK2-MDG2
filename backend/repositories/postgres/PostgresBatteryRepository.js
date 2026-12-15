@@ -338,14 +338,19 @@ export class PostgresBatteryRepository extends IBatteryRepository {
         b.nombre AS bateria_nombre,
         t.nombres AS terapeuta_nombres,
         t.apellidos AS terapeuta_apellidos,
+        esp.nombre AS terapeuta_especialidad,
         amb.nombre AS ambiente_nombre,
         pac.nombres AS paciente_nombres,
-        pac.apellidos AS paciente_apellidos
+        pac.apellidos AS paciente_apellidos,
+        COALESCE(u_rec.nombre_completo, u_ent.nombre_completo) AS registrado_por_nombre
       FROM prestamos_baterias p
       JOIN inventario_baterias b ON p.bateria_id = b.id
       JOIN terapeutas t ON p.terapeuta_id = t.id
+      LEFT JOIN especialidades esp ON t.especialidad_id = esp.id
       LEFT JOIN ambientes amb ON p.ambiente_id = amb.id
       LEFT JOIN pacientes pac ON p.paciente_id = pac.id
+      LEFT JOIN usuarios u_ent ON p.entregado_por_usuario_id = u_ent.id
+      LEFT JOIN usuarios u_rec ON p.recibido_por_usuario_id = u_rec.id
       WHERE 1=1
     `;
     const params = [];

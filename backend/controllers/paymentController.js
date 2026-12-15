@@ -136,6 +136,27 @@ export class PaymentController {
     }
   }
 
+  static async registerCashForPayment(req, res, next) {
+    try {
+      const { id } = req.params;
+      const { monto, observaciones } = req.body;
+
+      const payment = await paymentService.registerCashForPayment(
+        Number(id),
+        { monto, observaciones },
+        req.user
+      );
+
+      res.status(201).json({
+        success: true,
+        message: 'Cobro en efectivo registrado y verificado correctamente.',
+        data: payment
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+
   static async getCashSummary(req, res, next) {
     try {
       const summary = await paymentService.getCashSummary(req.user, req.query);

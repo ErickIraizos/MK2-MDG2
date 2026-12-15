@@ -344,6 +344,35 @@ export class PaymentService {
     return this.paymentRepo.getPaymentById(payment.id);
   }
 
+  async registerCashForPayment(paymentId, { monto, observaciones }, currentUser) {
+    const payment = await this.paymentRepo.getPaymentById(paymentId);
+    if (!payment) {
+      throw AppError.notFound(`Pago con ID ${paymentId} no encontrado.`);
+    }
+
+    if (currentUser?.rol === 'TERAPEUTA') {
+      const therapist = await getTherapistForUser(currentUser);
+      if (!therapist || Number(payment.terapeuta_id) !== Number(therapist.id)) {
+        throw AppError.forbidden('Solo puede registrar cobros en efectivo de sus propios pacientes.');
+      }
+    }
+
+    if (payment.cita_id) {
+      return this.registerCashPayment(payment.cita_id, { monto, observaciones }, currentUser);
+    }
+
+    const hasExplicitMonto = monto !== undefined && monto !== null && monto !== '';
+    const validMonto = this._assertPositiveAmount(hasExplicitMonto ? monto : (payment.monto_bob || payment.monto || 150), 'monto');
+
+    return this.paymentRepo.settlePendingPaymentAsCash(payment.id, {
+      monto_bob: validMonto,
+      numero_transaccion: `EFE-${Date.now().toString().slice(-6)}`,
+      observaciones: observaciones || `Cobro en efectivo registrado por ${currentUser.nombre_completo || currentUser.nombre || 'Recepción'}`,
+      verificado_por_usuario_id: currentUser.id,
+      fecha_pago: getBoliviaNowSqlString()
+    });
+  }
+
   async getCashSummary(currentUser, queryFilters = {}) {
     const filters = { ...queryFilters };
 

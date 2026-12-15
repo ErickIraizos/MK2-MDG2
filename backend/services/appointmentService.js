@@ -419,7 +419,7 @@ export class AppointmentService {
     if (user && user.rol === 'TUTOR' && (estado === 'CONFIRMADA' || estado === 'REPROGRAMADA')) {
       try {
         const pacienteNombre = updated.paciente_nombre_completo || 'Paciente';
-        const tutorNombre = `${user.nombres || ''} ${user.apellidos || ''}`.trim() || 'Tutor Familiar';
+        const tutorNombre = user.nombre_completo || `${user.nombres || ''} ${user.apellidos || ''}`.trim() || 'Tutor Familiar';
         const isConfirm = (estado === 'CONFIRMADA');
         const title = isConfirm ? 'Cita Confirmada (Portal Familiar)' : 'Solicitud de Reprogramación (Portal Familiar)';
         const msg = isConfirm

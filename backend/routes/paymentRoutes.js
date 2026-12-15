@@ -166,6 +166,7 @@ router.post('/:id/verify', requireRole(['ADMIN', 'RECEPCION', 'TERAPEUTA']), val
 
 // Cobro en efectivo
 router.post('/cash/:appointmentId', requireRole(['ADMIN', 'RECEPCION', 'TERAPEUTA']), validateBody(validateCashPaymentDto), PaymentController.registerCashPayment);
+router.post('/:id/cash', requireRole(['ADMIN', 'RECEPCION', 'TERAPEUTA']), validateBody(validateCashPaymentDto), PaymentController.registerCashForPayment);
 
 // Visor del comprobante físico
 router.get('/:id/receipt-file', PaymentController.viewReceipt);
